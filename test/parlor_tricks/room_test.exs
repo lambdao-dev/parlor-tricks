@@ -38,8 +38,7 @@ defmodule ParlorTricks.RoomTest do
   test "players who leave the lobby free their seat and pass on host", %{code: code} do
     alice = spawn_client(code, "alice", "Alice")
     Room.join(code, "bob", "Bob")
-    Process.exit(alice, :kill)
-    assert_receive {:room_updated, ^code}
+    disconnect(alice, code)
 
     {:ok, snapshot} = Room.snapshot(code, "bob")
     assert [nil, %{name: "Bob", host: true}, nil, nil] = snapshot.seats
@@ -97,8 +96,7 @@ defmodule ParlorTricks.RoomTest do
       bob = spawn_client(code, "bob", "Bob")
       Room.join(code, "carol", "Carol")
       Room.join(code, "dave", "Dave")
-      Process.exit(bob, :kill)
-      assert_receive {:room_updated, ^code}
+      disconnect(bob, code)
 
       assert :ok = Room.set_player_count(code, "alice", 3)
 
@@ -142,6 +140,22 @@ defmodule ParlorTricks.RoomTest do
         # A CPU is thinking
         assert_receive {:room_updated, ^code}, 10_000
         play_until_finished(code, players)
+    end
+  end
+
+  # Kill a client and wait until the room has handled it. Earlier broadcasts are
+  # flushed first so the one we wait for comes from the disconnect.
+  defp disconnect(pid, code) do
+    flush_updates(code)
+    Process.exit(pid, :kill)
+    assert_receive {:room_updated, ^code}
+  end
+
+  defp flush_updates(code) do
+    receive do
+      {:room_updated, ^code} -> flush_updates(code)
+    after
+      0 -> :ok
     end
   end
 
