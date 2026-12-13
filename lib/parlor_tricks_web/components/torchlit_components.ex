@@ -516,7 +516,14 @@ defmodule ParlorTricksWeb.TorchlitComponents do
   attr :large, :boolean, default: false
 
   defp pawn(assigns) do
-    assigns = assign(assigns, name: Enum.at(assigns.snapshot.seats, assigns.seat).name)
+    info = Enum.at(assigns.snapshot.seats, assigns.seat)
+    # CPUs are all called "CPU n", so they get their seat number instead of an initial
+    label =
+      if info.type == :cpu,
+        do: Integer.to_string(assigns.seat + 1),
+        else: info.name |> String.first() |> String.upcase()
+
+    assigns = assign(assigns, label: label)
 
     ~H"""
     <span
@@ -528,7 +535,7 @@ defmodule ParlorTricksWeb.TorchlitComponents do
         @seat == @snapshot.your_seat && "ring-2 ring-white"
       ]}
     >
-      {String.first(@name) |> String.upcase()}
+      {@label}
     </span>
     """
   end

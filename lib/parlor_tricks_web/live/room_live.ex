@@ -115,12 +115,12 @@ defmodule ParlorTricksWeb.RoomLive do
     ~H"""
     <div class="mx-auto max-w-lg space-y-8">
       <div>
-        <h1 class="text-2xl font-semibold text-zinc-900">{@snapshot.game_name}</h1>
-        <p class="text-sm text-zinc-600">Room {@snapshot.code}</p>
+        <h1 class="text-2xl font-semibold text-theme-text">{@snapshot.game_name}</h1>
+        <p class="text-sm text-theme-muted">Room {@snapshot.code}</p>
       </div>
 
       <section class="space-y-2">
-        <label for="share-link" class="text-sm font-semibold text-zinc-800">
+        <label for="share-link" class="text-sm font-semibold text-theme-text">
           Invite players with this link
         </label>
         <div class="flex gap-2">
@@ -128,7 +128,7 @@ defmodule ParlorTricksWeb.RoomLive do
             id="share-link"
             readonly
             value={@share_url}
-            class="flex-1 rounded-lg border-zinc-300 text-sm"
+            class="flex-1 rounded-lg border-theme-border bg-theme-panel text-sm text-theme-text"
             onfocus="this.select()"
           />
           <.button
@@ -142,7 +142,7 @@ defmodule ParlorTricksWeb.RoomLive do
       </section>
 
       <section :if={length(@snapshot.player_counts) > 1} class="space-y-2">
-        <h2 class="text-sm font-semibold text-zinc-800">Players</h2>
+        <h2 class="text-sm font-semibold text-theme-text">Players</h2>
         <div class="flex gap-2">
           <button
             :for={count <- @snapshot.player_counts}
@@ -153,10 +153,10 @@ defmodule ParlorTricksWeb.RoomLive do
             class={[
               "rounded-lg border px-4 py-2 text-sm font-semibold",
               if(count == length(@snapshot.seats),
-                do: "border-zinc-900 bg-zinc-900 text-white",
-                else: "border-zinc-300 text-zinc-700"
+                do: "border-theme-text bg-theme-text text-theme-bg",
+                else: "border-theme-border text-theme-text"
               ),
-              @snapshot.host && count != length(@snapshot.seats) && "hover:bg-zinc-100"
+              @snapshot.host && count != length(@snapshot.seats) && "hover:bg-theme-panel"
             ]}
           >
             {count}
@@ -165,21 +165,24 @@ defmodule ParlorTricksWeb.RoomLive do
       </section>
 
       <section class="space-y-2">
-        <h2 class="text-sm font-semibold text-zinc-800">Seats</h2>
-        <ul class="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+        <h2 class="text-sm font-semibold text-theme-text">Seats</h2>
+        <ul class="divide-y divide-theme-border rounded-lg border border-theme-border">
           <li
             :for={{seat, index} <- Enum.with_index(@snapshot.seats)}
             class="flex items-center gap-3 px-4 py-3"
           >
-            <span class="w-6 text-sm text-zinc-500">{index + 1}</span>
+            <span class="w-6 text-sm text-theme-muted">{index + 1}</span>
             <%= if seat do %>
-              <span class="font-medium text-zinc-900">{seat.name}</span>
-              <span :if={seat.you} class="text-xs text-zinc-500">(you)</span>
-              <span :if={seat.host} class="rounded bg-amber-100 px-1.5 text-xs text-amber-800">
+              <span class="font-medium text-theme-text">{seat.name}</span>
+              <span :if={seat.you} class="text-xs text-theme-muted">(you)</span>
+              <span
+                :if={seat.host}
+                class="rounded bg-theme-accent-soft px-1.5 text-xs text-theme-accent-text"
+              >
                 host
               </span>
             <% else %>
-              <span class="text-sm italic text-zinc-400">Open (CPU plays if nobody joins)</span>
+              <span class="text-sm italic text-theme-muted">Open (CPU plays if nobody joins)</span>
             <% end %>
           </li>
         </ul>
@@ -197,7 +200,7 @@ defmodule ParlorTricksWeb.RoomLive do
         <.button>Save</.button>
       </.form>
 
-      <p :if={is_nil(@snapshot.your_seat)} class="text-sm text-zinc-600">
+      <p :if={is_nil(@snapshot.your_seat)} class="text-sm text-theme-muted">
         All seats are taken. You can watch the lobby.
       </p>
 
@@ -205,7 +208,7 @@ defmodule ParlorTricksWeb.RoomLive do
         <.button :if={@snapshot.host} phx-click="start" class="w-full">
           Start game
         </.button>
-        <p :if={!@snapshot.host} class="text-center text-sm text-zinc-600">
+        <p :if={!@snapshot.host} class="text-center text-sm text-theme-muted">
           Waiting for the host to start the game…
         </p>
       </div>
@@ -216,8 +219,8 @@ defmodule ParlorTricksWeb.RoomLive do
   def render(%{snapshot: %{view: nil}} = assigns) do
     ~H"""
     <div class="mx-auto max-w-lg space-y-2 py-8 text-center">
-      <h1 class="text-xl font-semibold text-zinc-900">This game has already started</h1>
-      <p class="text-sm text-zinc-600">
+      <h1 class="text-xl font-semibold text-theme-text">This game has already started</h1>
+      <p class="text-sm text-theme-muted">
         You can't join a game in progress.
         <.link navigate={~p"/"} class="underline">Start a new one</.link>
       </p>

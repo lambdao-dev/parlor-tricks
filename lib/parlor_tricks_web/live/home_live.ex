@@ -14,8 +14,8 @@ defmodule ParlorTricksWeb.HomeLive do
     ~H"""
     <div class="mx-auto max-w-md space-y-10 py-8">
       <section class="space-y-4">
-        <h1 class="text-2xl font-semibold text-zinc-900">Start a game</h1>
-        <p class="text-sm text-zinc-600">
+        <h1 class="text-2xl font-semibold text-theme-text">Start a game</h1>
+        <p class="text-sm text-theme-muted">
           Create a room, share the link with your friends, and start when you're ready.
           Empty seats are played by the computer.
         </p>
@@ -27,7 +27,7 @@ defmodule ParlorTricksWeb.HomeLive do
       </section>
 
       <section class="space-y-4">
-        <h2 class="text-lg font-semibold text-zinc-900">Join a room</h2>
+        <h2 class="text-lg font-semibold text-theme-text">Join a room</h2>
         <.form for={@join_form} phx-submit="join" class="flex items-end gap-3">
           <div class="flex-1">
             <.input field={@join_form[:code]} placeholder="Room code" autocomplete="off" />

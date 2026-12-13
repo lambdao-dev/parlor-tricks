@@ -21,6 +21,25 @@
   --theme-accent-text: 120 53 15;
 }
 
+/* The base theme follows the OS light/dark preference */
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-theme="parlor"] {
+    --theme-bg: 24 24 27;
+    --theme-panel: 39 39 42;
+    --theme-border: 63 63 70;
+    --theme-text: 244 244 245;
+    --theme-muted: 161 161 170;
+    --theme-accent: 251 191 36;
+    --theme-accent-soft: 69 26 3;
+    --theme-accent-text: 253 230 138;
+  }
+}
+
+:root {
+  color-scheme: light dark;
+}
+
 /* Torchlit: a dark dungeon lit by warm torchlight */
 [data-theme="torchlit"] {
   --theme-bg: 28 25 23;
@@ -65,4 +84,9 @@
 
 [data-theme="hearts"] {
   background-image: radial-gradient(ellipse at center, rgb(255 255 255 / 0.06), transparent 70%);
+}
+
+[data-theme="torchlit"],
+[data-theme="hearts"] {
+  color-scheme: dark;
 }
