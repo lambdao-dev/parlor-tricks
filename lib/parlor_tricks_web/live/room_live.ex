@@ -62,6 +62,11 @@ defmodule ParlorTricksWeb.RoomLive do
     end
   end
 
+  # Build the share link from the address the browser used, so it works behind
+  # a tunnel or proxy (e.g. ngrok) rather than pointing at the server's own host
+  @impl true
+  def handle_params(_params, uri, socket), do: {:noreply, assign(socket, share_url: uri)}
+
   @impl true
   def handle_info({:room_updated, _code}, socket), do: {:noreply, load_snapshot(socket)}
 
@@ -106,7 +111,7 @@ defmodule ParlorTricksWeb.RoomLive do
           <input
             id="share-link"
             readonly
-            value={url(~p"/room/#{@snapshot.code}")}
+            value={@share_url}
             class="flex-1 rounded-lg border-zinc-300 text-sm"
             onfocus="this.select()"
           />
