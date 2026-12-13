@@ -1,0 +1,311 @@
+defmodule ParlorTricks.Room do
+  @moduledoc """
+  One game room: a lobby where players take seats, then a game where empty seats
+  are played by the CPU.
+
+  The room holds the engine state and is the only process that talks to the
+  engine about it. Clients are told "something changed" over PubSub and then
+  fetch their own snapshot, so hidden information never leaves the server.
+  """
+  use GenServer, restart: :temporary
+
+  require Logger
+
+  alias ParlorTricks.Game
+
+  @registry ParlorTricks.RoomRegistry
+  @max_ai_failures 3
+
+  defstruct [
+    :code,
+    :game_id,
+    :game,
+    :host_id,
+    :seats,
+    status: :lobby,
+    game_state: nil,
+    # Bumped on every move so late AI results for an old state are ignored
+    version: 0,
+    ai_task: nil,
+    ai_failures: 0,
+    # monitor ref => player id, for every connected client
+    clients: %{}
+  ]
+
+  ## Client API
+
+  def start_link({code, game_id}) do
+    GenServer.start_link(__MODULE__, {code, game_id}, name: via(code))
+  end
+
+  def via(code), do: {:via, Registry, {@registry, code}}
+
+  def topic(code), do: "room:#{code}"
+
+  @doc "Connect a client process. Takes a free seat while in the lobby, otherwise watches."
+  def join(code, player_id, name), do: call(code, {:join, player_id, name, self()})
+
+  def rename(code, player_id, name), do: call(code, {:rename, player_id, name})
+
+  def start_game(code, player_id), do: call(code, {:start_game, player_id})
+
+  def play(code, player_id, move), do: call(code, {:play, player_id, move})
+
+  @doc "Everything a given player is allowed to see."
+  def snapshot(code, player_id), do: call(code, {:snapshot, player_id})
+
+  defp call(code, msg) do
+    GenServer.call(via(code), msg)
+  catch
+    :exit, {:noproc, _} -> {:error, :not_found}
+  end
+
+  ## Server
+
+  @impl true
+  def init({code, game_id}) do
+    {:ok, game} = Game.fetch(game_id)
+    seats = List.duplicate(nil, game.seat_count())
+    schedule_idle_check()
+    {:ok, %__MODULE__{code: code, game_id: game_id, game: game, seats: seats}}
+  end
+
+  @impl true
+  def handle_call({:join, player_id, name, pid}, _from, room) do
+    ref = Process.monitor(pid)
+    room = %{room | clients: Map.put(room.clients, ref, player_id)}
+
+    room =
+      cond do
+        seat_of(room, player_id) != nil -> set_name(room, player_id, name)
+        room.status == :lobby -> take_seat(room, player_id, name)
+        true -> room
+      end
+
+    broadcast(room)
+    {:reply, {:ok, seat_of(room, player_id)}, room}
+  end
+
+  def handle_call({:rename, player_id, name}, _from, room) do
+    room = set_name(room, player_id, name)
+    broadcast(room)
+    {:reply, :ok, room}
+  end
+
+  def handle_call({:start_game, player_id}, _from, room) do
+    cond do
+      room.status != :lobby ->
+        {:reply, {:error, "the game has already started"}, room}
+
+      player_id != room.host_id ->
+        {:reply, {:error, "only the host can start the game"}, room}
+
+      true ->
+        human_seats = for {%{type: :human}, seat} <- Enum.with_index(room.seats), do: seat
+        seats = Enum.map(room.seats, &(&1 || %{type: :cpu, name: "CPU"}))
+
+        case room.game.new(human_seats) do
+          {:ok, game_state} ->
+            room = %{room | seats: seats, game_state: game_state, status: :playing}
+            {:reply, :ok, after_move(room)}
+
+          {:error, reason} ->
+            {:reply, {:error, reason}, room}
+        end
+    end
+  end
+
+  def handle_call({:play, player_id, move}, _from, room) do
+    seat = seat_of(room, player_id)
+
+    with :playing <- room.status,
+         false <- is_nil(seat),
+         {:ok, game_state} <- room.game.apply_move(room.game_state, seat, move) do
+      {:reply, :ok, after_move(%{room | game_state: game_state})}
+    else
+      {:error, reason} -> {:reply, {:error, reason}, room}
+      _ -> {:reply, {:error, "you can't play right now"}, room}
+    end
+  end
+
+  def handle_call({:snapshot, player_id}, _from, room) do
+    {:reply, {:ok, build_snapshot(room, player_id)}, room}
+  end
+
+  @impl true
+  def handle_info({:run_ai, version}, %{version: version, status: :playing} = room) do
+    %{game: game, game_state: game_state} = room
+    ai = Application.fetch_env!(:parlor_tricks, :ai)
+
+    task =
+      Task.Supervisor.async_nolink(ParlorTricks.TaskSupervisor, fn ->
+        game.ai_move(game_state, ai[:iterations], ai[:threads])
+      end)
+
+    {:noreply, %{room | ai_task: {task.ref, version}}}
+  end
+
+  def handle_info({:run_ai, _stale_version}, room), do: {:noreply, room}
+
+  def handle_info({ref, result}, %{ai_task: {ref, version}} = room) do
+    Process.demonitor(ref, [:flush])
+    room = %{room | ai_task: nil}
+
+    with ^version <- room.version,
+         {:ok, move} <- result,
+         {:ok, %{current_seat: seat}} <- room.game.status(room.game_state),
+         {:ok, game_state} <- room.game.apply_move(room.game_state, seat, move) do
+      {:noreply, after_move(%{room | game_state: game_state, ai_failures: 0})}
+    else
+      stale when is_integer(stale) -> {:noreply, room}
+      error -> {:noreply, ai_failed(room, error)}
+    end
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, reason}, %{ai_task: {ref, _}} = room) do
+    {:noreply, ai_failed(%{room | ai_task: nil}, reason)}
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, room) do
+    {player_id, clients} = Map.pop(room.clients, ref)
+    room = %{room | clients: clients}
+
+    room =
+      if room.status == :lobby and player_id not in Map.values(clients) do
+        # Players who leave the lobby give up their seat. Once the game has
+        # started the seat is kept so they can reconnect.
+        free_seat(room, player_id)
+      else
+        room
+      end
+
+    if map_size(clients) == 0, do: schedule_idle_check()
+    broadcast(room)
+    {:noreply, room}
+  end
+
+  def handle_info(:idle_check, room) do
+    if map_size(room.clients) == 0 do
+      {:stop, :normal, room}
+    else
+      {:noreply, room}
+    end
+  end
+
+  ## Helpers
+
+  defp after_move(room) do
+    room = %{room | version: room.version + 1}
+
+    room =
+      case room.game.status(room.game_state) do
+        {:ok, %{winner: winner}} when not is_nil(winner) ->
+          %{room | status: :finished}
+
+        {:ok, %{current_is_human: false}} ->
+          delay = Application.fetch_env!(:parlor_tricks, :ai)[:delay_ms]
+          Process.send_after(self(), {:run_ai, room.version}, delay)
+          room
+
+        {:ok, _} ->
+          room
+      end
+
+    broadcast(room)
+    room
+  end
+
+  defp ai_failed(room, error) do
+    Logger.error("Room #{room.code}: CPU move failed: #{inspect(error)}")
+    failures = room.ai_failures + 1
+
+    if failures <= @max_ai_failures do
+      send(self(), {:run_ai, room.version})
+    end
+
+    %{room | ai_failures: failures}
+  end
+
+  defp seat_of(room, player_id) do
+    Enum.find_index(room.seats, &match?(%{type: :human, id: ^player_id}, &1))
+  end
+
+  defp take_seat(room, player_id, name) do
+    case Enum.find_index(room.seats, &is_nil/1) do
+      nil ->
+        room
+
+      seat ->
+        seats = List.replace_at(room.seats, seat, %{type: :human, id: player_id, name: name})
+        %{room | seats: seats, host_id: room.host_id || player_id}
+    end
+  end
+
+  defp free_seat(room, player_id) do
+    case seat_of(room, player_id) do
+      nil ->
+        room
+
+      seat ->
+        room = %{room | seats: List.replace_at(room.seats, seat, nil)}
+        if room.host_id == player_id, do: %{room | host_id: next_host(room)}, else: room
+    end
+  end
+
+  defp next_host(room) do
+    Enum.find_value(room.seats, fn
+      %{type: :human, id: id} -> id
+      _ -> nil
+    end)
+  end
+
+  defp set_name(room, player_id, name) do
+    case seat_of(room, player_id) do
+      nil -> room
+      seat -> %{room | seats: List.update_at(room.seats, seat, &%{&1 | name: name})}
+    end
+  end
+
+  defp build_snapshot(room, player_id) do
+    your_seat = seat_of(room, player_id)
+
+    seats =
+      for {seat, index} <- Enum.with_index(room.seats) do
+        case seat do
+          nil ->
+            nil
+
+          %{type: :cpu} ->
+            %{type: :cpu, name: "CPU #{index + 1}", you: false, host: false}
+
+          %{type: :human, id: id, name: name} ->
+            %{type: :human, name: name, you: id == player_id, host: id == room.host_id}
+        end
+      end
+
+    view =
+      if room.game_state && your_seat do
+        {:ok, view} = room.game.view(room.game_state, your_seat)
+        view
+      end
+
+    %{
+      code: room.code,
+      game_id: room.game_id,
+      game_name: room.game.name(),
+      status: room.status,
+      seats: seats,
+      your_seat: your_seat,
+      host: player_id == room.host_id,
+      view: view
+    }
+  end
+
+  defp broadcast(room) do
+    Phoenix.PubSub.broadcast(ParlorTricks.PubSub, topic(room.code), {:room_updated, room.code})
+  end
+
+  defp schedule_idle_check do
+    Process.send_after(self(), :idle_check, Application.fetch_env!(:parlor_tricks, :room_idle_ms))
+  end
+end
