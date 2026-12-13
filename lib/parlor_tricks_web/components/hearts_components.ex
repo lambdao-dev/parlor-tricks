@@ -110,15 +110,24 @@ defmodule ParlorTricksWeb.HeartsComponents do
                 {seat_name(@snapshot, seat)}
               </span>
               <%= if card = Enum.at(@view["currentTrick"], seat) do %>
-                <.card card={card} />
+                <.card card={card} winner={seat == @view["trickLeader"]} />
               <% else %>
                 <div class={[
                   "h-20 w-14 rounded-md border border-dashed",
-                  if(active?(@view, seat), do: "border-theme-accent", else: "border-theme-border")
+                  if(active?(@view, seat),
+                    do: "animate-pulse border-theme-accent",
+                    else: "border-theme-border"
+                  )
                 ]} />
               <% end %>
+              <span class="min-h-4 text-[11px] font-semibold text-amber-300">
+                {if seat == @view["trickLeader"], do: "👑 winning"}
+              </span>
             </div>
           </div>
+          <p :if={@view["trickLeader"]} class="mt-2 text-sm">
+            {trick_summary(@snapshot)}
+          </p>
         </div>
         <.last_trick :if={@view["lastTrickWinner"]} snapshot={@snapshot} />
       </section>
@@ -302,6 +311,24 @@ defmodule ParlorTricksWeb.HeartsComponents do
       nil -> "–"
       points -> "+#{Enum.at(points, seat)}"
     end
+  end
+
+  defp trick_summary(%{view: view} = snapshot) do
+    leader = view["trickLeader"]
+
+    {symbol, _color} =
+      Map.fetch!(@suits, Enum.at(view["currentTrick"], view["leadPlayer"])["suit"])
+
+    you = leader == snapshot.your_seat
+
+    taking =
+      case view["trickPoints"] do
+        0 -> "no points so far"
+        1 -> "1 point so far"
+        points -> "#{points} points so far"
+      end
+
+    "#{seat_name(snapshot, leader)} #{if you, do: "are", else: "is"} winning with the highest #{symbol}: #{taking}."
   end
 
   defp seat_name(snapshot, seat) do
