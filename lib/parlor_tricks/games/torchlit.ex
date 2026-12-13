@@ -12,10 +12,10 @@ defmodule ParlorTricks.Games.Torchlit do
   def name, do: "Torchlit"
 
   @impl true
-  def seat_count, do: 4
+  def player_counts, do: [4]
 
   @impl true
-  def new(human_seats), do: Native.torchlit_new(human_seats)
+  def new(4, human_seats), do: Native.torchlit_new(human_seats)
 
   @impl true
   def status(state) do

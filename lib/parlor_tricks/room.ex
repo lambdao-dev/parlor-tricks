@@ -49,6 +49,10 @@ defmodule ParlorTricks.Room do
 
   def start_game(code, player_id), do: call(code, {:start_game, player_id})
 
+  @doc "Host only, in the lobby. Seated players move up if their seat is removed."
+  def set_player_count(code, player_id, count),
+    do: call(code, {:set_player_count, player_id, count})
+
   def play(code, player_id, move), do: call(code, {:play, player_id, move})
 
   @doc "Everything a given player is allowed to see."
@@ -65,7 +69,7 @@ defmodule ParlorTricks.Room do
   @impl true
   def init({code, game_id}) do
     {:ok, game} = Game.fetch(game_id)
-    seats = List.duplicate(nil, game.seat_count())
+    seats = List.duplicate(nil, Enum.max(game.player_counts()))
     schedule_idle_check()
     {:ok, %__MODULE__{code: code, game_id: game_id, game: game, seats: seats}}
   end
@@ -92,6 +96,36 @@ defmodule ParlorTricks.Room do
     {:reply, :ok, room}
   end
 
+  def handle_call({:set_player_count, player_id, count}, _from, room) do
+    humans = Enum.reject(room.seats, &is_nil/1)
+
+    cond do
+      room.status != :lobby or player_id != room.host_id ->
+        {:reply, {:error, "only the host can change the number of players"}, room}
+
+      count not in room.game.player_counts() ->
+        {:reply, {:error, "#{room.game.name()} can't be played with #{count} players"}, room}
+
+      length(humans) > count ->
+        {:reply, {:error, "there are already #{length(humans)} players seated"}, room}
+
+      true ->
+        {kept, removed} = Enum.split(room.seats, count)
+
+        seats =
+          if Enum.all?(removed, &is_nil/1) do
+            # Keep everyone in their seat when only empty seats are removed
+            kept ++ List.duplicate(nil, count - length(kept))
+          else
+            humans ++ List.duplicate(nil, count - length(humans))
+          end
+
+        room = %{room | seats: seats}
+        broadcast(room)
+        {:reply, :ok, room}
+    end
+  end
+
   def handle_call({:start_game, player_id}, _from, room) do
     cond do
       room.status != :lobby ->
@@ -104,7 +138,7 @@ defmodule ParlorTricks.Room do
         human_seats = for {%{type: :human}, seat} <- Enum.with_index(room.seats), do: seat
         seats = Enum.map(room.seats, &(&1 || %{type: :cpu, name: "CPU"}))
 
-        case room.game.new(human_seats) do
+        case room.game.new(length(room.seats), human_seats) do
           {:ok, game_state} ->
             room = %{room | seats: seats, game_state: game_state, status: :playing}
             {:reply, :ok, after_move(room)}
@@ -164,6 +198,18 @@ defmodule ParlorTricks.Room do
 
   def handle_info({:DOWN, ref, :process, _pid, reason}, %{ai_task: {ref, _}} = room) do
     {:noreply, ai_failed(%{room | ai_task: nil}, reason)}
+  end
+
+  # Result of a CPU search that was superseded (e.g. a human passed cards
+  # while it ran); a newer search has already been scheduled if needed
+  def handle_info({ref, _result}, room) when is_reference(ref) do
+    Process.demonitor(ref, [:flush])
+    {:noreply, room}
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, room)
+      when not is_map_key(room.clients, ref) do
+    {:noreply, room}
   end
 
   def handle_info({:DOWN, ref, :process, _pid, _reason}, room) do
@@ -293,6 +339,7 @@ defmodule ParlorTricks.Room do
       code: room.code,
       game_id: room.game_id,
       game_name: room.game.name(),
+      player_counts: room.game.player_counts(),
       status: room.status,
       seats: seats,
       your_seat: your_seat,

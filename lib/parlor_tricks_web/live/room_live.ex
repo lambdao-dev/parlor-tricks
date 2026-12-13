@@ -2,7 +2,7 @@ defmodule ParlorTricksWeb.RoomLive do
   use ParlorTricksWeb, :live_view
 
   alias ParlorTricks.{Room, Rooms}
-  alias ParlorTricksWeb.TorchlitComponents
+  alias ParlorTricksWeb.{HeartsComponents, TorchlitComponents}
 
   @max_name_length 20
 
@@ -84,6 +84,16 @@ defmodule ParlorTricksWeb.RoomLive do
     end
   end
 
+  def handle_event("player_count", %{"count" => count}, socket) do
+    with {count, ""} <- Integer.parse(count),
+         :ok <- Room.set_player_count(socket.assigns.code, socket.assigns.player_id, count) do
+      {:noreply, socket}
+    else
+      {:error, reason} -> {:noreply, put_flash(socket, :error, reason)}
+      _ -> {:noreply, socket}
+    end
+  end
+
   def handle_event("play", %{"move" => move}, socket) do
     with {move, ""} <- Integer.parse(move),
          :ok <- Room.play(socket.assigns.code, socket.assigns.player_id, move) do
@@ -122,6 +132,29 @@ defmodule ParlorTricksWeb.RoomLive do
           >
             Copy
           </.button>
+        </div>
+      </section>
+
+      <section :if={length(@snapshot.player_counts) > 1} class="space-y-2">
+        <h2 class="text-sm font-semibold text-zinc-800">Players</h2>
+        <div class="flex gap-2">
+          <button
+            :for={count <- @snapshot.player_counts}
+            type="button"
+            phx-click="player_count"
+            phx-value-count={count}
+            disabled={!@snapshot.host}
+            class={[
+              "rounded-lg border px-4 py-2 text-sm font-semibold",
+              if(count == length(@snapshot.seats),
+                do: "border-zinc-900 bg-zinc-900 text-white",
+                else: "border-zinc-300 text-zinc-700"
+              ),
+              @snapshot.host && count != length(@snapshot.seats) && "hover:bg-zinc-100"
+            ]}
+          >
+            {count}
+          </button>
         </div>
       </section>
 
@@ -183,6 +216,12 @@ defmodule ParlorTricksWeb.RoomLive do
         <.link navigate={~p"/"} class="underline">Start a new one</.link>
       </p>
     </div>
+    """
+  end
+
+  def render(%{snapshot: %{game_id: "hearts"}} = assigns) do
+    ~H"""
+    <HeartsComponents.board snapshot={@snapshot} />
     """
   end
 

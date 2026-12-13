@@ -589,6 +589,7 @@ name = "tricksterstable_nif"
 version = "0.1.0"
 dependencies = [
  "rustler",
+ "serde",
  "serde_json",
  "tricksterstable-rs",
 ]

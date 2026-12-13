@@ -65,6 +65,65 @@ defmodule ParlorTricks.RoomTest do
     assert snapshot.view["winner"] in 0..3
   end
 
+  describe "hearts" do
+    setup do
+      {:ok, code} = Rooms.create("hearts")
+      Phoenix.PubSub.subscribe(ParlorTricks.PubSub, Room.topic(code))
+      %{code: code}
+    end
+
+    test "the host can switch between 3 and 4 players", %{code: code} do
+      Room.join(code, "alice", "Alice")
+
+      assert {:ok, %{seats: [_, nil, nil, nil], player_counts: [3, 4]}} =
+               Room.snapshot(code, "alice")
+
+      assert {:error, _} = Room.set_player_count(code, "alice", 5)
+      assert :ok = Room.set_player_count(code, "alice", 3)
+      assert {:ok, %{seats: [%{name: "Alice"}, nil, nil]}} = Room.snapshot(code, "alice")
+
+      Room.join(code, "bob", "Bob")
+      Room.join(code, "carol", "Carol")
+      assert {:ok, nil} = Room.join(code, "dave", "Dave")
+      assert {:error, _} = Room.set_player_count(code, "bob", 4)
+      assert :ok = Room.set_player_count(code, "alice", 4)
+      assert {:ok, 3} = Room.join(code, "dave", "Dave")
+      # Can't drop to 3 with 4 people seated
+      assert {:error, _} = Room.set_player_count(code, "alice", 3)
+    end
+
+    test "players move up when a seat they're in is removed", %{code: code} do
+      Room.join(code, "alice", "Alice")
+      bob = spawn_client(code, "bob", "Bob")
+      Room.join(code, "carol", "Carol")
+      Room.join(code, "dave", "Dave")
+      Process.exit(bob, :kill)
+      assert_receive {:room_updated, ^code}
+
+      assert :ok = Room.set_player_count(code, "alice", 3)
+
+      assert {:ok, %{seats: [%{name: "Alice"}, %{name: "Carol"}, %{name: "Dave"}]}} =
+               Room.snapshot(code, "dave")
+    end
+
+    @tag timeout: 120_000
+    test "three humans play a full game", %{code: code} do
+      players = ["alice", "bob", "carol"]
+      Room.join(code, "alice", "alice")
+      :ok = Room.set_player_count(code, "alice", 3)
+      for p <- players, do: Room.join(code, p, p)
+      :ok = Room.start_game(code, "alice")
+
+      {:ok, snapshot} = Room.snapshot(code, "bob")
+      assert length(snapshot.view["hand"]) == 17
+      assert Enum.all?(snapshot.seats, &(&1.type == :human))
+
+      snapshot = play_until_finished(code, players)
+      assert snapshot.status == :finished
+      assert Enum.any?(snapshot.view["scores"], &(&1 >= 100))
+    end
+  end
+
   defp play_until_finished(code, players) do
     snapshots = Enum.map(players, &elem(Room.snapshot(code, &1), 1))
 
@@ -74,7 +133,8 @@ defmodule ParlorTricks.RoomTest do
 
       snapshot = Enum.find(snapshots, &(&1.view["legalMoves"] != [])) ->
         player = Enum.at(players, Enum.find_index(snapshots, &(&1 == snapshot)))
-        moves = snapshot.view["legalMoves"] -- [ParlorTricks.Games.Torchlit.undo_spawn()]
+        # Both games use -3 for undo
+        moves = snapshot.view["legalMoves"] -- [-3]
         assert :ok = Room.play(code, player, Enum.random(moves))
         play_until_finished(code, players)
 

@@ -32,4 +32,19 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     assert html =~ "Your hand"
     assert html =~ "CPU"
   end
+
+  test "hearts lobby picks a player count and the board starts with passing", %{conn: conn} do
+    {:ok, code} = ParlorTricks.Rooms.create("hearts")
+    {:ok, host, _html} = live(conn, ~p"/room/#{code}")
+
+    host |> element("button[phx-value-count=3]") |> render_click()
+    host |> element("button", "Start game") |> render_click()
+    # The board updates when the room broadcasts the new state
+    html = render(host)
+
+    assert html =~ "Choose 3 cards to pass to"
+    assert html =~ "Hand 1"
+    # 17 cards in hand for 3 players
+    assert length(Regex.scan(~r/phx-value-move="\d+"/, html)) == 17
+  end
 end

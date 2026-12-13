@@ -10,8 +10,10 @@ defmodule ParlorTricks.Game do
   @type seat :: non_neg_integer()
 
   @callback name() :: String.t()
-  @callback seat_count() :: pos_integer()
-  @callback new(human_seats :: [seat]) :: {:ok, state} | {:error, String.t()}
+  @doc "Supported player counts; the largest is the default."
+  @callback player_counts() :: [pos_integer()]
+  @callback new(num_players :: pos_integer(), human_seats :: [seat]) ::
+              {:ok, state} | {:error, String.t()}
   @callback status(state) ::
               {:ok, %{current_seat: seat, winner: seat | nil, current_is_human: boolean}}
               | {:error, String.t()}
@@ -20,7 +22,7 @@ defmodule ParlorTricks.Game do
   @callback ai_move(state, iterations :: pos_integer, threads :: pos_integer) ::
               {:ok, integer} | {:error, String.t()}
 
-  @games %{"torchlit" => ParlorTricks.Games.Torchlit}
+  @games %{"hearts" => ParlorTricks.Games.Hearts, "torchlit" => ParlorTricks.Games.Torchlit}
 
   def all, do: @games
 

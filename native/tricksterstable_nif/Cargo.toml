@@ -11,5 +11,6 @@ crate-type = ["cdylib"]
 [dependencies]
 # 0.37.2+ requires a newer toolchain than the one pinned in rust-toolchain.toml
 rustler = "=0.37.0"
+serde = "1.0"
 serde_json = "1.0"
 tricksterstable-rs = { path = "../../vendor/tricksterstable-rs" }
