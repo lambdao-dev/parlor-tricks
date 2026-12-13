@@ -7,13 +7,18 @@ defmodule ParlorTricks.Rooms do
   @alphabet ~c"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
   @code_length 5
 
-  def create(game_id) do
+  @doc """
+  Starts a room and returns its code. Fails with `:too_many_rooms` when the
+  room supervisor is at its `max_children` limit (see `:max_rooms` config).
+  """
+  def create(game_id, supervisor \\ ParlorTricks.RoomSupervisor) do
     with {:ok, _game} <- Game.fetch(game_id) do
       code = generate_code()
 
-      case DynamicSupervisor.start_child(ParlorTricks.RoomSupervisor, {Room, {code, game_id}}) do
+      case DynamicSupervisor.start_child(supervisor, {Room, {code, game_id}}) do
         {:ok, _pid} -> {:ok, code}
-        {:error, {:already_started, _pid}} -> create(game_id)
+        {:error, {:already_started, _pid}} -> create(game_id, supervisor)
+        {:error, :max_children} -> {:error, :too_many_rooms}
         error -> error
       end
     else

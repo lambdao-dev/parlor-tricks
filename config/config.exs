@@ -18,6 +18,10 @@ config :parlor_tricks, :ai, iterations: 1000, threads: 2, delay_ms: 700, trick_p
 # Rooms shut down after this long with nobody connected
 config :parlor_tricks, :room_idle_ms, :timer.minutes(30)
 
+# Most rooms that can exist at once on a node (lobbies, games and finished
+# games until they close). Override in production with MAX_ROOMS.
+config :parlor_tricks, :max_rooms, 200
+
 # Configures the endpoint
 config :parlor_tricks, ParlorTricksWeb.Endpoint,
   url: [host: "localhost"],

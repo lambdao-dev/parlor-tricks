@@ -20,6 +20,10 @@ if System.get_env("PHX_SERVER") do
   config :parlor_tricks, ParlorTricksWeb.Endpoint, server: true
 end
 
+if max_rooms = System.get_env("MAX_ROOMS") do
+  config :parlor_tricks, :max_rooms, String.to_integer(max_rooms)
+end
+
 if config_env() == :prod do
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you

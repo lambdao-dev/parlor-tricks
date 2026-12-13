@@ -54,3 +54,11 @@ mix test
 ```
 
 Rust is pinned by `rust-toolchain.toml` to the engine's toolchain.
+
+## Deploying
+
+- `MAX_ROOMS` caps how many rooms can exist at once on a node (default 200).
+  When it's reached, "New room" shows a "try again later" message. The cap
+  counts every room until it closes, i.e. until nobody has been connected for
+  `room_idle_ms` (30 minutes).
+- Game state lives only in memory: restarting or redeploying ends every game.

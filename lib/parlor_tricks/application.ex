@@ -13,7 +13,11 @@ defmodule ParlorTricks.Application do
       {Phoenix.PubSub, name: ParlorTricks.PubSub},
       {Registry, keys: :unique, name: ParlorTricks.RoomRegistry},
       {Task.Supervisor, name: ParlorTricks.TaskSupervisor},
-      {DynamicSupervisor, name: ParlorTricks.RoomSupervisor, strategy: :one_for_one},
+      # Caps how many rooms can exist at once, so room spam can't exhaust the node
+      {DynamicSupervisor,
+       name: ParlorTricks.RoomSupervisor,
+       strategy: :one_for_one,
+       max_children: Application.fetch_env!(:parlor_tricks, :max_rooms)},
       # Start to serve requests, typically the last entry
       ParlorTricksWeb.Endpoint
     ]

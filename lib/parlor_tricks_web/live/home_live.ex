@@ -42,8 +42,19 @@ defmodule ParlorTricksWeb.HomeLive do
   @impl true
   def handle_event("create", %{"game" => game_id}, socket) do
     case Rooms.create(game_id) do
-      {:ok, code} -> {:noreply, push_navigate(socket, to: ~p"/room/#{code}")}
-      {:error, _} -> {:noreply, put_flash(socket, :error, "Couldn't create a room")}
+      {:ok, code} ->
+        {:noreply, push_navigate(socket, to: ~p"/room/#{code}")}
+
+      {:error, :too_many_rooms} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "All tables are taken right now. Please try again in a few minutes."
+         )}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Couldn't create a room")}
     end
   end
 
