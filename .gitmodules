@@ -1,0 +1,4 @@
+[submodule "vendor/tricksterstable-rs"]
+	path = vendor/tricksterstable-rs
+	url = https://github.com/lambdao-dev/tricksterstable-rs.git
+	branch = main
