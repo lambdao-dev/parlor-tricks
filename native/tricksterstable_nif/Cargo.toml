@@ -1,0 +1,15 @@
+[package]
+name = "tricksterstable_nif"
+version = "0.1.0"
+edition = "2021"
+
+# Erlang NIF wrapper so the game engines can be driven from Elixir (via Rustler)
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# 0.37.2+ requires a newer toolchain than the one pinned in rust-toolchain.toml
+rustler = "=0.37.0"
+serde_json = "1.0"
+tricksterstable-rs = { path = "../../vendor/tricksterstable-rs" }
