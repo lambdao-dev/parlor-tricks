@@ -26,6 +26,7 @@ defmodule ParlorTricks.Room do
     game_state: nil,
     # Bumped on every move so late AI results for an old state are ignored
     version: 0,
+    trick_count: 0,
     ai_task: nil,
     ai_failures: 0,
     # monitor ref => player id, for every connected client
@@ -248,13 +249,19 @@ defmodule ParlorTricks.Room do
         {:ok, %{winner: winner}} when not is_nil(winner) ->
           %{room | status: :finished}
 
-        {:ok, %{current_is_human: false}} ->
-          delay = Application.fetch_env!(:parlor_tricks, :ai)[:delay_ms]
-          Process.send_after(self(), {:run_ai, room.version}, delay)
-          room
+        {:ok, %{current_is_human: false, trick_count: trick_count}} ->
+          ai = Application.fetch_env!(:parlor_tricks, :ai)
+          # Leave the finished trick on the table for a moment before a CPU leads
+          delay =
+            if trick_count > room.trick_count,
+              do: max(ai[:delay_ms], ai[:trick_pause_ms] || 0),
+              else: ai[:delay_ms]
 
-        {:ok, _} ->
-          room
+          Process.send_after(self(), {:run_ai, room.version}, delay)
+          %{room | trick_count: trick_count}
+
+        {:ok, %{trick_count: trick_count}} ->
+          %{room | trick_count: trick_count}
       end
 
     broadcast(room)

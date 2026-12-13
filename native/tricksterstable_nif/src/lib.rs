@@ -30,14 +30,15 @@ fn torchlit_new(human_players: Vec<usize>) -> Result<String, String> {
     dump(&game)
 }
 
-// {current_player, winner, current_player_is_human}
+// {current_player, winner, current_player_is_human, trick_count}
 #[rustler::nif]
-fn torchlit_status(state: String) -> Result<(usize, Option<usize>, bool), String> {
+fn torchlit_status(state: String) -> Result<(usize, Option<usize>, bool, usize), String> {
     let game = load::<TorchlitGame>(&state)?;
     Ok((
         game.current_player,
         game.winner,
         game.is_human(game.current_player),
+        game.trick_count,
     ))
 }
 
@@ -89,14 +90,15 @@ fn hearts_new(num_players: usize, human_players: Vec<usize>) -> Result<String, S
     ))
 }
 
-// {current_player, winner, current_player_is_human}
+// {current_player, winner, current_player_is_human, trick_count}
 #[rustler::nif]
-fn hearts_status(state: String) -> Result<(usize, Option<usize>, bool), String> {
+fn hearts_status(state: String) -> Result<(usize, Option<usize>, bool, usize), String> {
     let game = load::<HeartsGame>(&state)?;
     Ok((
         game.current_player,
         game.winner,
         game.is_human(game.current_player),
+        game.trick_count,
     ))
 }
 

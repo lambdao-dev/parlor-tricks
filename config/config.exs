@@ -13,7 +13,7 @@ config :parlor_tricks,
 # CPU players. Each search runs on a dirty CPU scheduler with `threads` threads,
 # so keep threads low when many rooms run at once. `delay_ms` is a pause before
 # each CPU move so humans can follow along.
-config :parlor_tricks, :ai, iterations: 1000, threads: 2, delay_ms: 700
+config :parlor_tricks, :ai, iterations: 1000, threads: 2, delay_ms: 700, trick_pause_ms: 2000
 
 # Rooms shut down after this long with nobody connected
 config :parlor_tricks, :room_idle_ms, :timer.minutes(30)

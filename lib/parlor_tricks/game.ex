@@ -15,7 +15,14 @@ defmodule ParlorTricks.Game do
   @callback new(num_players :: pos_integer(), human_seats :: [seat]) ::
               {:ok, state} | {:error, String.t()}
   @callback status(state) ::
-              {:ok, %{current_seat: seat, winner: seat | nil, current_is_human: boolean}}
+              {:ok,
+               %{
+                 current_seat: seat,
+                 winner: seat | nil,
+                 current_is_human: boolean,
+                 # Tricks completed so far, so the room can pause after each one
+                 trick_count: non_neg_integer
+               }}
               | {:error, String.t()}
   @callback view(state, seat) :: {:ok, map} | {:error, String.t()}
   @callback apply_move(state, seat, move :: integer) :: {:ok, state} | {:error, String.t()}

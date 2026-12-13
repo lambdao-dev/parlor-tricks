@@ -17,4 +17,4 @@ config :phoenix, :plug_init_mode, :runtime
 config :phoenix_live_view,
   enable_expensive_runtime_checks: true
 
-config :parlor_tricks, :ai, iterations: 50, threads: 1, delay_ms: 0
+config :parlor_tricks, :ai, iterations: 50, threads: 1, delay_ms: 0, trick_pause_ms: 0

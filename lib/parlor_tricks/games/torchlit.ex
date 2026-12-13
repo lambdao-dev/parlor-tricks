@@ -19,8 +19,15 @@ defmodule ParlorTricks.Games.Torchlit do
 
   @impl true
   def status(state) do
-    with {:ok, {current_seat, winner, current_is_human}} <- Native.torchlit_status(state) do
-      {:ok, %{current_seat: current_seat, winner: winner, current_is_human: current_is_human}}
+    with {:ok, {current_seat, winner, current_is_human, trick_count}} <-
+           Native.torchlit_status(state) do
+      {:ok,
+       %{
+         current_seat: current_seat,
+         winner: winner,
+         current_is_human: current_is_human,
+         trick_count: trick_count
+       }}
     end
   end
 
