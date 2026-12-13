@@ -5,6 +5,8 @@ defmodule ParlorTricksWeb.HeartsComponents do
   """
   use ParlorTricksWeb, :html
 
+  import ParlorTricksWeb.GameComponents
+
   alias ParlorTricks.Games.Hearts
 
   @suits %{
@@ -26,6 +28,7 @@ defmodule ParlorTricksWeb.HeartsComponents do
       assign(assigns,
         view: view,
         legal: legal,
+        your_turn: view["legalMoves"] != [],
         seats: 0..(view["numPlayers"] - 1),
         passing: view["state"] == "pass" and view["legalMoves"] != [],
         received: MapSet.new(view["receivedCards"], & &1["id"]),
@@ -33,30 +36,28 @@ defmodule ParlorTricksWeb.HeartsComponents do
       )
 
     ~H"""
-    <div class="space-y-6">
+    <div data-theme="hearts" class="-mx-4 space-y-6 p-4 sm:mx-0 sm:rounded-xl sm:p-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 class="text-xl font-semibold text-zinc-900">Hearts</h1>
-        <span class="text-sm text-zinc-500">
+        <h1 class="text-xl font-semibold">Hearts</h1>
+        <span class="text-sm text-theme-muted">
           Room {@snapshot.code} · Hand {@view["round"]} · Game ends at 100 {if @view["heartsBroken"],
             do: " · ♥ broken"}
         </span>
       </div>
 
-      <div class={[
-        "rounded-lg px-4 py-3 text-sm font-medium",
-        if(@view["legalMoves"] != [],
-          do: "bg-amber-100 text-amber-900",
-          else: "bg-zinc-100 text-zinc-700"
-        )
-      ]}>
+      <.turn_banner
+        your_turn={@your_turn}
+        game_over={!!@view["winner"]}
+        label={"Your turn in Hearts (room #{@snapshot.code})"}
+      >
         {prompt(@snapshot)}
-      </div>
+      </.turn_banner>
 
       <.game_over :if={@view["winner"]} snapshot={@snapshot} />
 
-      <section class="overflow-hidden rounded-lg border border-zinc-200">
+      <section class="overflow-hidden rounded-lg border border-theme-border">
         <table class="w-full text-sm">
-          <thead class="bg-zinc-50 text-left text-xs text-zinc-500">
+          <thead class="bg-theme-panel text-left text-xs text-theme-muted">
             <tr>
               <th class="px-3 py-2 font-medium">Player</th>
               <th class="px-3 py-2 text-right font-medium">Score</th>
@@ -65,31 +66,36 @@ defmodule ParlorTricksWeb.HeartsComponents do
               <th class="px-3 py-2 text-right font-medium">Cards</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-zinc-100">
-            <tr :for={seat <- @seats} class={active?(@view, seat) && "bg-amber-50"}>
-              <td class="px-3 py-2">
-                <span class="font-medium text-zinc-900">{seat_name(@snapshot, seat)}</span>
+          <tbody class="divide-y divide-theme-border">
+            <tr :for={seat <- @seats} class={active?(@view, seat) && "bg-theme-accent-soft/40"}>
+              <td class={[
+                "border-l-4 px-3 py-2",
+                if(active?(@view, seat), do: "border-theme-accent", else: "border-transparent")
+              ]}>
+                <span class="font-medium">{seat_name(@snapshot, seat)}</span>
                 <span
                   :if={Enum.at(@snapshot.seats, seat).type == :cpu}
-                  class="ml-1 rounded bg-zinc-100 px-1 text-xs text-zinc-600"
+                  class="ml-1 rounded bg-theme-border px-1 text-xs text-theme-muted"
                 >
                   CPU
                 </span>
                 <span
                   :if={@view["state"] == "pass" and Enum.at(@view["passConfirmed"], seat)}
-                  class="ml-1 text-xs text-emerald-700"
+                  class="ml-1 text-xs text-emerald-300"
                 >
                   passed ✓
                 </span>
               </td>
-              <td class="px-3 py-2 text-right font-semibold text-zinc-900">
+              <td class="px-3 py-2 text-right font-semibold">
                 {Enum.at(@view["scores"], seat)}
               </td>
-              <td class="px-3 py-2 text-right text-zinc-700">{Enum.at(@view["handPoints"], seat)}</td>
-              <td class="hidden px-3 py-2 text-right text-zinc-500 sm:table-cell">
+              <td class="px-3 py-2 text-right">{Enum.at(@view["handPoints"], seat)}</td>
+              <td class="hidden px-3 py-2 text-right text-theme-muted sm:table-cell">
                 {last_hand(@view, seat)}
               </td>
-              <td class="px-3 py-2 text-right text-zinc-500">{Enum.at(@view["handSizes"], seat)}</td>
+              <td class="px-3 py-2 text-right text-theme-muted">
+                {Enum.at(@view["handSizes"], seat)}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -97,10 +103,10 @@ defmodule ParlorTricksWeb.HeartsComponents do
 
       <section class="grid gap-4 sm:grid-cols-3">
         <div class="sm:col-span-2">
-          <h2 class="mb-2 text-sm font-semibold text-zinc-800">Current trick</h2>
+          <h2 class="mb-2 text-sm font-semibold">Current trick</h2>
           <div class="flex flex-wrap gap-3">
             <div :for={seat <- @seats} class="flex w-16 flex-col items-center gap-1">
-              <span class="max-w-full truncate text-xs text-zinc-500">
+              <span class="max-w-full truncate text-xs text-theme-muted">
                 {seat_name(@snapshot, seat)}
               </span>
               <%= if card = Enum.at(@view["currentTrick"], seat) do %>
@@ -108,29 +114,22 @@ defmodule ParlorTricksWeb.HeartsComponents do
               <% else %>
                 <div class={[
                   "h-20 w-14 rounded-md border border-dashed",
-                  if(active?(@view, seat), do: "border-amber-400", else: "border-zinc-300")
+                  if(active?(@view, seat), do: "border-theme-accent", else: "border-theme-border")
                 ]} />
               <% end %>
             </div>
           </div>
         </div>
-        <div :if={@view["lastTrickWinner"]}>
-          <h2 class="mb-2 text-sm font-semibold text-zinc-800">
-            Last trick: {seat_name(@snapshot, @view["lastTrickWinner"])}
-          </h2>
-          <div class="flex flex-wrap gap-1">
-            <.card :for={card <- Enum.reject(@view["lastTrick"], &is_nil/1)} card={card} small />
-          </div>
-        </div>
+        <.last_trick :if={@view["lastTrickWinner"]} snapshot={@snapshot} />
       </section>
 
-      <section :if={@passing} class="space-y-2 rounded-lg border border-zinc-200 p-3">
-        <h2 class="text-sm font-semibold text-zinc-800">
+      <section :if={@passing} class="space-y-2 rounded-lg border border-theme-border p-3">
+        <h2 class="text-sm font-semibold">
           Passing to {seat_name(@snapshot, @view["passTarget"])}
         </h2>
         <div class="flex flex-wrap items-center gap-2">
           <.card :for={card <- @view["passedCards"]} card={card} small />
-          <span :if={@view["passedCards"] == []} class="text-xs italic text-zinc-400">
+          <span :if={@view["passedCards"] == []} class="text-xs italic text-theme-muted">
             Click cards in your hand to select them
           </span>
         </div>
@@ -146,17 +145,23 @@ defmodule ParlorTricksWeb.HeartsComponents do
             :if={MapSet.member?(@legal, Hearts.undo_pass())}
             phx-click="play"
             phx-value-move={Hearts.undo_pass()}
-            class="bg-zinc-500 hover:bg-zinc-400"
+            class="bg-theme-border hover:bg-theme-border/70"
           >
             Undo
           </.button>
         </div>
       </section>
 
-      <section>
-        <h2 class="mb-2 text-sm font-semibold text-zinc-800">
+      <section class={[
+        "rounded-lg border p-3 transition",
+        if(@your_turn and not @passing,
+          do: "border-theme-accent bg-theme-accent-soft/40 ring-2 ring-theme-accent/60",
+          else: "border-transparent"
+        )
+      ]}>
+        <h2 class="mb-2 text-sm font-semibold">
           Your hand
-          <span :if={@show_received} class="font-normal text-zinc-500">
+          <span :if={@show_received} class="font-normal text-theme-muted">
             · cards you were passed are outlined
           </span>
         </h2>
@@ -176,6 +181,52 @@ defmodule ParlorTricksWeb.HeartsComponents do
 
   attr :snapshot, :map, required: true
 
+  # Keyed by the trick count so the "won" animation replays for every new trick
+  defp last_trick(assigns) do
+    view = assigns.snapshot.view
+    winner = view["lastTrickWinner"]
+
+    assigns =
+      assign(assigns, view: view, winner: winner, you: winner == assigns.snapshot.your_seat)
+
+    ~H"""
+    <div
+      id={"last-trick-#{@view["trickCount"]}"}
+      class="animate-trick-won rounded-lg border border-theme-border p-3"
+    >
+      <h2 class="text-sm font-semibold">
+        Last trick: 👑 {seat_name(@snapshot, @winner)} took it
+      </h2>
+      <p class="text-xs text-theme-muted">
+        <%= case @view["lastTrickPoints"] do %>
+          <% 0 -> %>
+            No points.
+          <% points -> %>
+            <span class="font-semibold text-red-300">
+              +{points} point{if points != 1, do: "s"}
+            </span>
+            {if @you, do: "for you", else: "for #{seat_name(@snapshot, @winner)}"}.
+        <% end %>
+      </p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <div
+          :for={seat <- 0..(length(@view["lastTrick"]) - 1)}
+          class="flex flex-col items-center gap-0.5"
+        >
+          <%= if card = Enum.at(@view["lastTrick"], seat) do %>
+            <.card card={card} small winner={seat == @winner} />
+          <% end %>
+          <span class="max-w-12 truncate text-[10px] text-theme-muted">
+            {seat_name(@snapshot, seat)}
+          </span>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :snapshot, :map, required: true
+
   defp game_over(assigns) do
     view = assigns.snapshot.view
 
@@ -188,9 +239,9 @@ defmodule ParlorTricksWeb.HeartsComponents do
       )
 
     ~H"""
-    <div class="rounded-lg border border-emerald-300 bg-emerald-50 p-4">
-      <h2 class="text-lg font-semibold text-emerald-900">Game over</h2>
-      <ol class="mt-2 space-y-1 text-sm text-emerald-900">
+    <div class="rounded-lg border border-emerald-400 bg-emerald-400/10 p-4">
+      <h2 class="text-lg font-semibold">Game over</h2>
+      <ol class="mt-2 space-y-1 text-sm">
         <li :for={{seat, score} <- @ranking}>{seat_name(@snapshot, seat)}: {score}</li>
       </ol>
       <.link navigate={~p"/"} class="mt-3 inline-block text-sm font-semibold underline">
@@ -205,6 +256,7 @@ defmodule ParlorTricksWeb.HeartsComponents do
   attr :playable, :boolean, default: false
   attr :dimmed, :boolean, default: false
   attr :highlight, :boolean, default: false
+  attr :winner, :boolean, default: false
 
   defp card(assigns) do
     {symbol, color} = Map.fetch!(@suits, assigns.card["suit"])
@@ -222,9 +274,11 @@ defmodule ParlorTricksWeb.HeartsComponents do
         @color,
         if(@small, do: "h-10 w-8 text-xs", else: "h-20 w-14 text-lg"),
         if(@highlight, do: "border-2 border-sky-500", else: "border-zinc-300"),
-        @playable && "cursor-pointer shadow hover:-translate-y-1 transition",
+        @playable &&
+          "cursor-pointer shadow-md ring-1 ring-theme-accent/60 hover:-translate-y-1 transition",
         !@playable && "cursor-default",
-        @dimmed && "opacity-40"
+        @dimmed && "opacity-40",
+        @winner && "ring-4 ring-amber-400"
       ]}
     >
       <span>{@rank}</span>

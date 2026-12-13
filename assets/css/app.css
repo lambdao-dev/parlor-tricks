@@ -3,3 +3,66 @@
 @import "tailwindcss/utilities";
 
 /* This file is for your main application CSS */
+
+/*
+ * Game themes. A board sets data-theme on its root and uses the theme-* colors
+ * from tailwind.config.js. Values are space-separated RGB so Tailwind can add
+ * opacity. A new theme only needs a new block here.
+ */
+:root,
+[data-theme="parlor"] {
+  --theme-bg: 255 255 255;
+  --theme-panel: 244 244 245;
+  --theme-border: 228 228 231;
+  --theme-text: 24 24 27;
+  --theme-muted: 113 113 122;
+  --theme-accent: 245 158 11;
+  --theme-accent-soft: 254 243 199;
+  --theme-accent-text: 120 53 15;
+}
+
+/* Torchlit: a dark dungeon lit by warm torchlight */
+[data-theme="torchlit"] {
+  --theme-bg: 28 25 23;
+  --theme-panel: 41 37 36;
+  --theme-border: 68 64 60;
+  --theme-text: 245 245 244;
+  --theme-muted: 168 162 158;
+  --theme-accent: 251 146 60;
+  --theme-accent-soft: 67 20 7;
+  --theme-accent-text: 254 215 170;
+}
+
+[data-theme] {
+  background-color: rgb(var(--theme-bg));
+  color: rgb(var(--theme-text));
+}
+
+[data-theme="torchlit"] {
+  background-image:
+    radial-gradient(ellipse at top, rgb(251 146 60 / 0.12), transparent 60%),
+    radial-gradient(ellipse at bottom, rgb(120 53 15 / 0.2), transparent 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-turn-pulse,
+  .animate-trick-won {
+    animation: none;
+  }
+}
+
+/* Hearts: a green felt card table */
+[data-theme="hearts"] {
+  --theme-bg: 20 83 45;
+  --theme-panel: 22 101 52;
+  --theme-border: 21 128 61;
+  --theme-text: 240 253 244;
+  --theme-muted: 187 247 208;
+  --theme-accent: 251 191 36;
+  --theme-accent-soft: 113 63 18;
+  --theme-accent-text: 254 243 199;
+}
+
+[data-theme="hearts"] {
+  background-image: radial-gradient(ellipse at center, rgb(255 255 255 / 0.06), transparent 70%);
+}

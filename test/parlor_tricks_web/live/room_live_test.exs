@@ -47,4 +47,28 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     # 17 cards in hand for 3 players
     assert length(Regex.scan(~r/phx-value-move="\d+"/, html)) == 17
   end
+
+  test "the tab title and banner say when it's your turn", %{conn: conn} do
+    {:ok, code} = ParlorTricks.Rooms.create("hearts")
+    {:ok, host, _html} = live(conn, ~p"/room/#{code}")
+    host |> element("button", "Start game") |> render_click()
+    html = render(host)
+
+    # Everyone passes at once, so it's the host's turn straight away
+    assert page_title(host) =~ "Your turn"
+    assert html =~ ~s(data-your-turn="true")
+    assert html =~ ~s(id="turn-bell")
+    assert html =~ ~s(data-theme="hearts")
+  end
+
+  test "the torchlit board uses its theme and explains the rules", %{conn: conn} do
+    {:ok, code} = ParlorTricks.Rooms.create("torchlit")
+    {:ok, host, _html} = live(conn, ~p"/room/#{code}")
+    host |> element("button", "Start game") |> render_click()
+    html = render(host)
+
+    assert html =~ ~s(data-theme="torchlit")
+    assert html =~ "How Torchlit works"
+    assert html =~ "In dungeon"
+  end
 end

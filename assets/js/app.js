@@ -23,15 +23,95 @@ import {LiveSocket} from "phoenix_live_view"
 import topbar from "../vendor/topbar"
 
 const NAME_KEY = "parlor_tricks:player_name"
+const BELL_KEY = "parlor_tricks:turn_bell"
 
 // Storage can be unavailable (private browsing, blocked cookies)
 function loadName() {
   try { return localStorage.getItem(NAME_KEY) || "" } catch (_e) { return "" }
 }
 
+function bellOn() {
+  try { return localStorage.getItem(BELL_KEY) === "on" } catch (_e) { return false }
+}
+
+function setBell(on) {
+  try { localStorage.setItem(BELL_KEY, on ? "on" : "off") } catch (_e) {}
+  window.dispatchEvent(new CustomEvent("parlor_tricks:bell", {detail: {on}}))
+}
+
+// A short two-note chime, synthesised so there is no audio file to ship.
+// Browsers only allow audio after a user gesture, so the context is created
+// when the bell is switched on and reused afterwards.
+let audioContext = null
+
+function chime() {
+  try {
+    audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)()
+    if (audioContext.state === "suspended") audioContext.resume()
+    const now = audioContext.currentTime
+    ;[[880, 0], [1318.5, 0.12]].forEach(([freq, delay]) => {
+      const osc = audioContext.createOscillator()
+      const gain = audioContext.createGain()
+      osc.type = "sine"
+      osc.frequency.value = freq
+      gain.gain.setValueAtTime(0.0001, now + delay)
+      gain.gain.exponentialRampToValueAtTime(0.25, now + delay + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.9)
+      osc.connect(gain).connect(audioContext.destination)
+      osc.start(now + delay)
+      osc.stop(now + delay + 1)
+    })
+  } catch (_e) {}
+}
+
+function notify(body) {
+  if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return
+  try {
+    const n = new Notification("Parlor Tricks", {body, tag: "parlor-tricks-turn", renotify: true})
+    n.onclick = () => { window.focus(); n.close() }
+  } catch (_e) {}
+}
+
+const Hooks = {
+  // The bell button: on/off is remembered in this browser
+  TurnBell: {
+    mounted() {
+      this.render = () => this.el.setAttribute("aria-pressed", String(bellOn()))
+      this.onChange = () => this.render()
+      window.addEventListener("parlor_tricks:bell", this.onChange)
+      this.el.addEventListener("click", () => {
+        const on = !bellOn()
+        setBell(on)
+        if (on) {
+          chime()
+          if ("Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission()
+          }
+        }
+      })
+      this.render()
+    },
+    destroyed() { window.removeEventListener("parlor_tricks:bell", this.onChange) }
+  },
+
+  // The turn banner: rings the bell when your turn starts
+  TurnSignal: {
+    mounted() { this.yourTurn = this.el.dataset.yourTurn === "true" },
+    updated() {
+      const yourTurn = this.el.dataset.yourTurn === "true"
+      if (yourTurn && !this.yourTurn && bellOn()) {
+        chime()
+        notify(this.el.dataset.label)
+      }
+      this.yourTurn = yourTurn
+    }
+  }
+}
+
 let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 let liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
+  hooks: Hooks,
   params: () => ({_csrf_token: csrfToken, player_name: loadName()})
 })
 

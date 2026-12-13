@@ -14,6 +14,27 @@ opponents filling any empty seats.
 - Games so far: Torchlit, Hearts. New games are added in the engine first,
   then exposed here through the NIF and a board component.
 
+## Roadmap
+
+Done:
+
+- Turn feedback in every game: highlighted banner and hand when it's your
+  turn, "▶ Your turn" in the tab title, and an optional bell (a chime, plus a
+  browser notification when the tab is in the background).
+- Trick feedback: the winning card is highlighted while a trick is played, and
+  a "Last trick" panel flashes up with who took it (Torchlit: who moved, the
+  warden and the monsters spawned; Hearts: the points taken).
+- Theming: a board sets `data-theme` and uses the `theme-*` colours; themes are
+  CSS variable blocks in `assets/css/app.css` (`parlor`, `torchlit`, `hearts`).
+- Torchlit visual cues: dungeon points, pawns, your torch's target dungeon,
+  seat tags (leads / winning / warden), round results and a rules summary.
+
+Next:
+
+- Check the new feedback in real games and tune it (sizes, colours, timing).
+- Animate cards moving (to the trick, to the winner, into dungeons).
+- Let players pick a theme, or a light/dark variant per game.
+
 ## Layout
 
 - `vendor/tricksterstable-rs` – the engine, as a git submodule

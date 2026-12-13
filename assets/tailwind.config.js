@@ -15,6 +15,32 @@ module.exports = {
     extend: {
       colors: {
         brand: "#FD4F00",
+        // Per-game themes: set by a data-theme attribute, see app.css
+        theme: {
+          bg: "rgb(var(--theme-bg) / <alpha-value>)",
+          panel: "rgb(var(--theme-panel) / <alpha-value>)",
+          border: "rgb(var(--theme-border) / <alpha-value>)",
+          text: "rgb(var(--theme-text) / <alpha-value>)",
+          muted: "rgb(var(--theme-muted) / <alpha-value>)",
+          accent: "rgb(var(--theme-accent) / <alpha-value>)",
+          "accent-soft": "rgb(var(--theme-accent-soft) / <alpha-value>)",
+          "accent-text": "rgb(var(--theme-accent-text) / <alpha-value>)",
+        }
+      },
+      keyframes: {
+        "turn-pulse": {
+          "0%, 100%": {boxShadow: "0 0 0 0 rgb(var(--theme-accent) / 0.6)"},
+          "50%": {boxShadow: "0 0 0 8px rgb(var(--theme-accent) / 0)"}
+        },
+        "trick-won": {
+          "0%": {transform: "scale(0.96)", boxShadow: "0 0 0 0 rgb(var(--theme-accent) / 0.9)"},
+          "30%": {transform: "scale(1.02)", boxShadow: "0 0 0 10px rgb(var(--theme-accent) / 0.25)"},
+          "100%": {transform: "scale(1)", boxShadow: "0 0 0 0 rgb(var(--theme-accent) / 0)"}
+        }
+      },
+      animation: {
+        "turn-pulse": "turn-pulse 1.6s ease-in-out infinite",
+        "trick-won": "trick-won 1.2s ease-out 1"
       }
     },
   },

@@ -53,7 +53,7 @@ defmodule ParlorTricksWeb.RoomLive do
 
         assign(socket,
           snapshot: snapshot,
-          page_title: "#{snapshot.game_name} · #{snapshot.code}",
+          page_title: page_title(snapshot),
           name_form: to_form(%{"name" => your_name})
         )
 
@@ -61,6 +61,12 @@ defmodule ParlorTricksWeb.RoomLive do
         socket |> put_flash(:error, "This room has closed") |> push_navigate(to: ~p"/")
     end
   end
+
+  # The tab title says when it's your turn, so you notice from another tab
+  defp page_title(%{view: %{"legalMoves" => [_ | _]}} = snapshot),
+    do: "▶ Your turn · #{snapshot.game_name} · #{snapshot.code}"
+
+  defp page_title(snapshot), do: "#{snapshot.game_name} · #{snapshot.code}"
 
   # Build the share link from the address the browser used, so it works behind
   # a tunnel or proxy (e.g. ngrok) rather than pointing at the server's own host
