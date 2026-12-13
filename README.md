@@ -62,3 +62,5 @@ Rust is pinned by `rust-toolchain.toml` to the engine's toolchain.
   counts every room until it closes, i.e. until nobody has been connected for
   `room_idle_ms` (30 minutes).
 - Game state lives only in memory: restarting or redeploying ends every game.
+- See [docs/capacity.md](docs/capacity.md) for what a room costs in CPU and
+  memory, and how to pick `MAX_ROOMS`.
