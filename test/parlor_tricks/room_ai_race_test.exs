@@ -4,6 +4,9 @@ defmodule ParlorTricks.RoomAiRaceTest do
 
   alias ParlorTricks.{Room, Rooms}
 
+  # CONFIRM_PASS in the Hearts engine
+  @confirm_pass -2
+
   setup do
     previous = Application.fetch_env!(:parlor_tricks, :ai)
     # A CPU search slow enough that humans pass in the middle of it
@@ -27,7 +30,7 @@ defmodule ParlorTricks.RoomAiRaceTest do
       for move <- Enum.take(view["legalMoves"], 3),
           do: assert(:ok = Room.play(code, player, move))
 
-      assert :ok = Room.play(code, player, ParlorTricks.Games.Hearts.confirm_pass())
+      assert :ok = Room.play(code, player, @confirm_pass)
     end
 
     room = GenServer.whereis(Room.via(code))

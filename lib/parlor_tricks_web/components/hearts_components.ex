@@ -7,7 +7,9 @@ defmodule ParlorTricksWeb.HeartsComponents do
 
   import ParlorTricksWeb.GameComponents
 
-  alias ParlorTricks.Games.Hearts
+  # Special moves while passing (CONFIRM_PASS / UNDO_PASS in the engine)
+  defp confirm_pass, do: -2
+  defp undo_pass, do: -3
 
   @suits %{
     "clubs" => {"♣", "text-zinc-900"},
@@ -144,16 +146,16 @@ defmodule ParlorTricksWeb.HeartsComponents do
         </div>
         <div class="flex gap-2">
           <.button
-            :if={MapSet.member?(@legal, Hearts.confirm_pass())}
+            :if={MapSet.member?(@legal, confirm_pass())}
             phx-click="play"
-            phx-value-move={Hearts.confirm_pass()}
+            phx-value-move={confirm_pass()}
           >
             Confirm
           </.button>
           <.button
-            :if={MapSet.member?(@legal, Hearts.undo_pass())}
+            :if={MapSet.member?(@legal, undo_pass())}
             phx-click="play"
-            phx-value-move={Hearts.undo_pass()}
+            phx-value-move={undo_pass()}
             class="bg-theme-border hover:bg-theme-border/70"
           >
             Undo

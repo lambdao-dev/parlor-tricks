@@ -1,0 +1,133 @@
+defmodule ParlorTricksWeb.TableComponents do
+  @moduledoc """
+  Plain board for any game, used when a game has no board of its own.
+
+  It renders only the game-independent `"table"` summary the engine adds to
+  every view: the prompt, your hand, the trick, scores and the legal moves with
+  their labels. Cards in your hand that you can play are buttons; every other
+  legal move (confirm, undo, picking a card from the trick…) is a labelled
+  button below the hand.
+  """
+  use ParlorTricksWeb, :html
+
+  import ParlorTricksWeb.GameComponents
+
+  attr :snapshot, :map, required: true
+
+  def board(assigns) do
+    table = assigns.snapshot.view["table"]
+    moves = table["legalMoves"]
+    hand_ids = MapSet.new(table["hand"], & &1["id"])
+
+    assigns =
+      assign(assigns,
+        table: table,
+        your_turn: moves != [],
+        playable: MapSet.new(moves, & &1["action"]),
+        other_moves: Enum.reject(moves, &MapSet.member?(hand_ids, &1["action"]))
+      )
+
+    ~H"""
+    <div data-theme="parlor" class="-mx-4 space-y-6 p-4 sm:mx-0 sm:rounded-xl sm:p-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="text-xl font-semibold text-theme-text">{@snapshot.game_name}</h1>
+        <span class="text-sm text-theme-muted">Room {@snapshot.code}</span>
+      </div>
+
+      <.turn_banner
+        your_turn={@your_turn}
+        game_over={!!@table["winner"]}
+        label={"Your turn in #{@snapshot.game_name} (room #{@snapshot.code})"}
+      >
+        {banner_text(@snapshot, @table, @your_turn)}
+      </.turn_banner>
+
+      <section class="overflow-hidden rounded-lg border border-theme-border">
+        <table class="w-full text-sm">
+          <thead class="bg-theme-panel text-left text-xs text-theme-muted">
+            <tr>
+              <th class="px-3 py-2 font-medium">Player</th>
+              <th class="px-3 py-2 font-medium">Trick</th>
+              <th class="px-3 py-2 text-right font-medium">Score</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-theme-border text-theme-text">
+            <tr
+              :for={{score, seat} <- Enum.with_index(@table["scores"])}
+              class={seat == @table["currentPlayer"] && "bg-theme-accent-soft/40"}
+            >
+              <td class="px-3 py-2 font-medium">{seat_name(@snapshot, seat)}</td>
+              <td class="px-3 py-2">
+                <.card :if={card = Enum.at(@table["trick"], seat)} card={card} />
+              </td>
+              <td class="px-3 py-2 text-right tabular-nums">{score}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-sm font-semibold text-theme-text">Your hand</h2>
+        <div class="flex flex-wrap gap-2">
+          <%= for card <- @table["hand"] do %>
+            <button
+              :if={MapSet.member?(@playable, card["id"])}
+              type="button"
+              phx-click="play"
+              phx-value-move={card["id"]}
+              class="rounded-md ring-2 ring-theme-accent hover:-translate-y-0.5"
+            >
+              <.card card={card} />
+            </button>
+            <span :if={!MapSet.member?(@playable, card["id"])} class={@your_turn && "opacity-50"}>
+              <.card card={card} />
+            </span>
+          <% end %>
+          <span :if={@table["hand"] == []} class="text-sm italic text-theme-muted">
+            No cards
+          </span>
+        </div>
+        <div :if={@other_moves != []} class="flex flex-wrap gap-2">
+          <.button
+            :for={move <- @other_moves}
+            type="button"
+            phx-click="play"
+            phx-value-move={move["action"]}
+          >
+            {move["label"]}
+          </.button>
+        </div>
+      </section>
+    </div>
+    """
+  end
+
+  attr :card, :map, required: true
+
+  defp card(assigns) do
+    ~H"""
+    <span
+      title={@card["label"]}
+      class="inline-block rounded-md border border-theme-border bg-theme-panel px-2 py-1 font-semibold text-theme-text"
+    >
+      {@card["label"]}
+    </span>
+    """
+  end
+
+  defp banner_text(snapshot, %{"winner" => winner}, _your_turn) when not is_nil(winner),
+    do: "Game over: #{seat_name(snapshot, winner)} won"
+
+  defp banner_text(_snapshot, table, true), do: table["prompt"]
+
+  defp banner_text(snapshot, table, false),
+    do: "Waiting for #{seat_name(snapshot, table["currentPlayer"])}. #{table["prompt"]}"
+
+  defp seat_name(snapshot, seat) do
+    case Enum.at(snapshot.seats, seat) do
+      %{you: true, name: name} -> "#{name} (you)"
+      %{name: name} -> name
+      _ -> "Seat #{seat + 1}"
+    end
+  end
+end

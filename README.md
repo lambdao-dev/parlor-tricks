@@ -11,8 +11,8 @@ opponents filling any empty seats.
   [tricksterstable-rs](https://github.com/lambdao-dev/tricksterstable-rs) (our fork of dbravender/tricksterstable-rs)
   (ISMCTS opponents). This app only stores opaque game state, asks the
   engine for per-player views and legal moves, and applies moves.
-- Games so far: Torchlit, Hearts. New games are added in the engine first,
-  then exposed here through the NIF and a board component.
+- Games so far: Torchlit, Hearts. Every game the engine lists in its room
+  registry is playable here automatically (see "Adding a game" below).
 
 ## Roadmap
 
@@ -34,6 +34,19 @@ Next:
 - Check the new feedback in real games and tune it (sizes, colours, timing).
 - Animate cards moving (to the trick, to the winner, into dungeons).
 - Let players pick a theme, or a light/dark variant per game.
+
+## Adding a game
+
+All of it happens in the engine (`vendor/tricksterstable-rs/src/room.rs`):
+
+1. Implement `RoomGame` for the game: seats and human players, a per-player
+   view that hides other players' cards, a `Table` summary (hand, trick,
+   scores, labelled legal moves), validated moves and an ISMCTS move.
+2. Add it to `ROOM_GAMES`.
+
+Bump the submodule and the game shows up on the home page, played on the
+plain board (`ParlorTricksWeb.TableComponents`). A board of its own is
+optional: add a component and a `render/1` clause in `RoomLive` for its id.
 
 ## Layout
 

@@ -2,7 +2,7 @@ defmodule ParlorTricksWeb.RoomLive do
   use ParlorTricksWeb, :live_view
 
   alias ParlorTricks.{Room, Rooms}
-  alias ParlorTricksWeb.{HeartsComponents, TorchlitComponents}
+  alias ParlorTricksWeb.{HeartsComponents, TableComponents, TorchlitComponents}
 
   @max_name_length 20
 
@@ -63,7 +63,7 @@ defmodule ParlorTricksWeb.RoomLive do
   end
 
   # The tab title says when it's your turn, so you notice from another tab
-  defp page_title(%{view: %{"legalMoves" => [_ | _]}} = snapshot),
+  defp page_title(%{view: %{"table" => %{"legalMoves" => [_ | _]}}} = snapshot),
     do: "▶ Your turn · #{snapshot.game_name} · #{snapshot.code}"
 
   defp page_title(snapshot), do: "#{snapshot.game_name} · #{snapshot.code}"
@@ -237,6 +237,13 @@ defmodule ParlorTricksWeb.RoomLive do
   def render(%{snapshot: %{game_id: "torchlit"}} = assigns) do
     ~H"""
     <TorchlitComponents.board snapshot={@snapshot} />
+    """
+  end
+
+  # Any other game the engine offers gets the plain board
+  def render(assigns) do
+    ~H"""
+    <TableComponents.board snapshot={@snapshot} />
     """
   end
 end

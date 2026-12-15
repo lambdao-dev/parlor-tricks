@@ -5,7 +5,7 @@ defmodule ParlorTricksWeb.HomeLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    games = Enum.map(Game.all(), fn {id, game} -> %{id: id, name: game.name()} end)
+    games = Game.all()
     {:ok, assign(socket, games: games, join_form: to_form(%{"code" => ""}))}
   end
 

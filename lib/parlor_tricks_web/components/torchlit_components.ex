@@ -9,7 +9,9 @@ defmodule ParlorTricksWeb.TorchlitComponents do
 
   import ParlorTricksWeb.GameComponents
 
-  alias ParlorTricks.Games.Torchlit
+  # Special moves while spawning monsters (CONFIRM_SPAWN / UNDO_SPAWN in the engine)
+  defp confirm_spawn, do: -2
+  defp undo_spawn, do: -3
 
   @suits %{
     "goblin" => {"Goblin", "👺", "border-green-500 bg-green-50 text-green-900"},
@@ -336,16 +338,16 @@ defmodule ParlorTricksWeb.TorchlitComponents do
       </div>
       <div :if={@your_turn} class="flex gap-2">
         <.button
-          :if={MapSet.member?(@legal, Torchlit.confirm_spawn())}
+          :if={MapSet.member?(@legal, confirm_spawn())}
           phx-click="play"
-          phx-value-move={Torchlit.confirm_spawn()}
+          phx-value-move={confirm_spawn()}
         >
           Confirm
         </.button>
         <.button
-          :if={MapSet.member?(@legal, Torchlit.undo_spawn())}
+          :if={MapSet.member?(@legal, undo_spawn())}
           phx-click="play"
-          phx-value-move={Torchlit.undo_spawn()}
+          phx-value-move={undo_spawn()}
           class="bg-zinc-500 hover:bg-zinc-400"
         >
           Undo

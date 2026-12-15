@@ -1,0 +1,36 @@
+defmodule ParlorTricks.GameTest do
+  use ExUnit.Case, async: true
+
+  alias ParlorTricks.Game
+
+  test "lists every game in the engine's room registry" do
+    assert [
+             %Game{id: "hearts", name: "Hearts", player_counts: [3, 4]},
+             %Game{id: "torchlit", name: "Torchlit", player_counts: [4]}
+           ] = Game.all()
+
+    assert {:ok, %Game{id: "hearts"}} = Game.fetch("hearts")
+    assert :error = Game.fetch("chess")
+  end
+
+  test "every game can be started and viewed, with a table summary" do
+    for game <- Game.all(), count <- game.player_counts do
+      {:ok, state} = Game.new(game, count, [0])
+      {:ok, %{current_seat: seat}} = Game.status(game, state)
+      assert seat in 0..(count - 1)
+
+      {:ok, view} = Game.view(game, state, 0)
+      assert %{"hand" => [_ | _], "scores" => scores, "trick" => trick} = view["table"]
+      assert length(scores) == count
+      assert length(trick) == count
+    end
+  end
+
+  test "rejects bad player counts and seats" do
+    {:ok, hearts} = Game.fetch("hearts")
+    assert {:error, _} = Game.new(hearts, 5, [0])
+    assert {:error, _} = Game.new(hearts, 3, [3])
+    {:ok, state} = Game.new(hearts, 3, [0])
+    assert {:error, _} = Game.view(hearts, state, 3)
+  end
+end

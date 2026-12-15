@@ -70,7 +70,7 @@ defmodule ParlorTricks.Room do
   @impl true
   def init({code, game_id}) do
     {:ok, game} = Game.fetch(game_id)
-    seats = List.duplicate(nil, Enum.max(game.player_counts()))
+    seats = List.duplicate(nil, Enum.max(game.player_counts))
     schedule_idle_check()
     {:ok, %__MODULE__{code: code, game_id: game_id, game: game, seats: seats}}
   end
@@ -104,8 +104,8 @@ defmodule ParlorTricks.Room do
       room.status != :lobby or player_id != room.host_id ->
         {:reply, {:error, "only the host can change the number of players"}, room}
 
-      count not in room.game.player_counts() ->
-        {:reply, {:error, "#{room.game.name()} can't be played with #{count} players"}, room}
+      count not in room.game.player_counts ->
+        {:reply, {:error, "#{room.game.name} can't be played with #{count} players"}, room}
 
       length(humans) > count ->
         {:reply, {:error, "there are already #{length(humans)} players seated"}, room}
@@ -139,7 +139,7 @@ defmodule ParlorTricks.Room do
         human_seats = for {%{type: :human}, seat} <- Enum.with_index(room.seats), do: seat
         seats = Enum.map(room.seats, &(&1 || %{type: :cpu, name: "CPU"}))
 
-        case room.game.new(length(room.seats), human_seats) do
+        case Game.new(room.game, length(room.seats), human_seats) do
           {:ok, game_state} ->
             room = %{room | seats: seats, game_state: game_state, status: :playing}
             {:reply, :ok, after_move(room)}
@@ -155,7 +155,7 @@ defmodule ParlorTricks.Room do
 
     with :playing <- room.status,
          false <- is_nil(seat),
-         {:ok, game_state} <- room.game.apply_move(room.game_state, seat, move) do
+         {:ok, game_state} <- Game.apply_move(room.game, room.game_state, seat, move) do
       {:reply, :ok, after_move(%{room | game_state: game_state})}
     else
       {:error, reason} -> {:reply, {:error, reason}, room}
@@ -174,7 +174,7 @@ defmodule ParlorTricks.Room do
 
     task =
       Task.Supervisor.async_nolink(ParlorTricks.TaskSupervisor, fn ->
-        game.ai_move(game_state, ai[:iterations], ai[:threads])
+        Game.ai_move(game, game_state, ai[:iterations], ai[:threads])
       end)
 
     {:noreply, %{room | ai_task: {task.ref, version}}}
@@ -188,8 +188,8 @@ defmodule ParlorTricks.Room do
 
     with ^version <- room.version,
          {:ok, move} <- result,
-         {:ok, %{current_seat: seat}} <- room.game.status(room.game_state),
-         {:ok, game_state} <- room.game.apply_move(room.game_state, seat, move) do
+         {:ok, %{current_seat: seat}} <- Game.status(room.game, room.game_state),
+         {:ok, game_state} <- Game.apply_move(room.game, room.game_state, seat, move) do
       {:noreply, after_move(%{room | game_state: game_state, ai_failures: 0})}
     else
       stale when is_integer(stale) -> {:noreply, room}
@@ -245,7 +245,7 @@ defmodule ParlorTricks.Room do
     room = %{room | version: room.version + 1}
 
     room =
-      case room.game.status(room.game_state) do
+      case Game.status(room.game, room.game_state) do
         {:ok, %{winner: winner}} when not is_nil(winner) ->
           %{room | status: :finished}
 
@@ -338,15 +338,15 @@ defmodule ParlorTricks.Room do
 
     view =
       if room.game_state && your_seat do
-        {:ok, view} = room.game.view(room.game_state, your_seat)
+        {:ok, view} = Game.view(room.game, room.game_state, your_seat)
         view
       end
 
     %{
       code: room.code,
       game_id: room.game_id,
-      game_name: room.game.name(),
-      player_counts: room.game.player_counts(),
+      game_name: room.game.name,
+      player_counts: room.game.player_counts,
       status: room.status,
       seats: seats,
       your_seat: your_seat,
