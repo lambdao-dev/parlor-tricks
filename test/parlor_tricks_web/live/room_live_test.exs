@@ -16,12 +16,20 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     {:ok, view, html} = live(conn, ~p"/")
     # Every player count any game supports, starting at the largest
     for count <- 1..4, do: assert(html =~ ~s(name="players" value="#{count}"))
-    assert option_values(html) == ["hearts", "so8", "torchlit"]
+    assert option_values(html) ==
+             ~w(threetrickypigs cincosverdes hearts kansascity pala so8 stickem torchlit trickorbid)
 
-    html = view |> form("#new-room", %{players: "3"}) |> render_change()
-    assert option_values(html) == ["dealers_dilemma", "hearts"]
-    # Hearts (the 4-player default) is kept when it supports the new count
+    # The first game for the count is picked
+    assert selected_game(html) == ["threetrickypigs"]
+
+    view |> form("#new-room", %{players: "4", game: "hearts"}) |> render_change()
+    html = view |> form("#new-room", %{players: "3", game: "hearts"}) |> render_change()
+    assert option_values(html) == ~w(dealers_dilemma hearts szs smm)
+    # Hearts is kept when it supports the new count
     assert selected_game(html) == ["hearts"]
+
+    html = view |> form("#new-room", %{players: "2"}) |> render_change()
+    assert option_values(html) == ~w(hotdog yokai2p)
 
     html = view |> form("#new-room", %{players: "1"}) |> render_change()
     assert option_values(html) == ["otter"]

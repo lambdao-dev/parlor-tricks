@@ -5,11 +5,20 @@ defmodule ParlorTricks.GameTest do
 
   test "lists every game in the engine's room registry" do
     assert [
+             %Game{id: "threetrickypigs", name: "3 Tricky Pigs", player_counts: [4]},
+             %Game{id: "cincosverdes", name: "Cincos Verdes", player_counts: [4]},
              %Game{id: "dealers_dilemma", name: "Dealer's Dilemma", player_counts: [3]},
              %Game{id: "hearts", name: "Hearts", player_counts: [3, 4]},
+             %Game{id: "hotdog", name: "Hotdog", player_counts: [2]},
+             %Game{id: "kansascity", name: "Kansas City", player_counts: [4]},
              %Game{id: "otter", name: "Otter", player_counts: [1]},
+             %Game{id: "pala", name: "Pala", player_counts: [4]},
+             %Game{id: "szs", name: "Short Zoot Suit", player_counts: [3]},
              %Game{id: "so8", name: "Six of VIII", player_counts: [4]},
+             %Game{id: "smm", name: "Slot Machine Millionaire", player_counts: [3]},
+             %Game{id: "stickem", name: "Stick 'Em", player_counts: [4]},
              %Game{id: "torchlit", name: "Torchlit", player_counts: [4]},
+             %Game{id: "trickorbid", name: "Trick or Bid", player_counts: [4]},
              %Game{id: "yokai2p", name: "Yokai Septet (2 players)", player_counts: [2]}
            ] = Game.all()
 
