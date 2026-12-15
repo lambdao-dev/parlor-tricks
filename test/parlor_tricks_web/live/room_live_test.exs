@@ -33,9 +33,9 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     assert option_values(html) == ~w(hotdog yokai2p)
 
     html = view |> form("#new-room", %{players: "1"}) |> render_change()
-    assert option_values(html) == ["otter"]
+    assert option_values(html) == ~w(northwood otter)
     # Hearts isn't for 1 player, so the first game that is gets picked
-    assert selected_game(html) == ["otter"]
+    assert selected_game(html) == ["northwood"]
 
     # The room starts with the chosen number of seats
     view |> form("#new-room", %{players: "3"}) |> render_change()

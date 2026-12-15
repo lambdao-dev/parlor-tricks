@@ -73,6 +73,30 @@ defmodule ParlorTricksWeb.TableComponents do
         </table>
       </section>
 
+      <section
+        :if={@snapshot.view["fiefs"] && @snapshot.game_name == "For Northwood!"}
+        class="space-y-3"
+      >
+        <h2 class="text-sm font-semibold text-theme-text">Fiefs</h2>
+        <ul class="grid gap-2 sm:grid-cols-2">
+          <li
+            :for={fief <- @snapshot.view["fiefs"]}
+            class="rounded-md border border-theme-border p-2 text-sm"
+          >
+            <strong>Target {fief["target"]}</strong>
+            · {fief["stars"]} ★ · {fief["status"]}
+            <div>{fief["ruler"]}</div>
+          </li>
+        </ul>
+        <h2 class="text-sm font-semibold text-theme-text">Allies</h2>
+        <ul>
+          <li :for={ally <- @snapshot.view["allies"]} class="text-sm">
+            <strong>{ally["name"]}</strong> · {ally["ability"]}
+            <span :if={ally["used"]}> · Exhausted</span>
+          </li>
+        </ul>
+      </section>
+
       <section class="space-y-3">
         <h2 class="text-sm font-semibold text-theme-text">Your hand</h2>
         <div class="flex flex-wrap gap-2">

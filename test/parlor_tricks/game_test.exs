@@ -8,6 +8,7 @@ defmodule ParlorTricks.GameTest do
              %Game{id: "threetrickypigs", name: "3 Tricky Pigs", player_counts: [4]},
              %Game{id: "cincosverdes", name: "Cincos Verdes", player_counts: [4]},
              %Game{id: "dealers_dilemma", name: "Dealer's Dilemma", player_counts: [3]},
+             %Game{id: "northwood", name: "For Northwood!", player_counts: [1]},
              %Game{id: "hearts", name: "Hearts", player_counts: [3, 4]},
              %Game{id: "hotdog", name: "Hotdog", player_counts: [2]},
              %Game{id: "kaibosh", name: "Kaibosh", player_counts: [4]},
@@ -32,6 +33,14 @@ defmodule ParlorTricks.GameTest do
       {:ok, state} = Game.new(game, count, [0])
       {:ok, %{current_seat: seat}} = Game.status(game, state)
       assert seat in 0..(count - 1)
+
+      state =
+        if game.id == "northwood" do
+          {:ok, dealt} = Game.apply_move(game, state, 0, 100)
+          dealt
+        else
+          state
+        end
 
       {:ok, view} = Game.view(game, state, 0)
       assert %{"hand" => [_ | _], "scores" => scores, "trick" => trick} = view["table"]
