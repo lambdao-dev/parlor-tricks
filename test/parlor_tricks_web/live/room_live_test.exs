@@ -16,8 +16,9 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     {:ok, view, html} = live(conn, ~p"/")
     # Every player count any game supports, starting at the largest
     for count <- 1..4, do: assert(html =~ ~s(name="players" value="#{count}"))
+
     assert option_values(html) ==
-             ~w(threetrickypigs cincosverdes hearts kansascity pala so8 stickem torchlit trickorbid)
+             ~w(threetrickypigs cincosverdes hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
 
     # The first game for the count is picked
     assert selected_game(html) == ["threetrickypigs"]

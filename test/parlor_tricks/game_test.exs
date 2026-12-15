@@ -10,6 +10,7 @@ defmodule ParlorTricks.GameTest do
              %Game{id: "dealers_dilemma", name: "Dealer's Dilemma", player_counts: [3]},
              %Game{id: "hearts", name: "Hearts", player_counts: [3, 4]},
              %Game{id: "hotdog", name: "Hotdog", player_counts: [2]},
+             %Game{id: "kaibosh", name: "Kaibosh", player_counts: [4]},
              %Game{id: "kansascity", name: "Kansas City", player_counts: [4]},
              %Game{id: "otter", name: "Otter", player_counts: [1]},
              %Game{id: "pala", name: "Pala", player_counts: [4]},
