@@ -11,8 +11,11 @@ opponents filling any empty seats.
   [tricksterstable-rs](https://github.com/lambdao-dev/tricksterstable-rs) (our fork of dbravender/tricksterstable-rs)
   (ISMCTS opponents). This app only stores opaque game state, asks the
   engine for per-player views and legal moves, and applies moves.
-- Games so far: Torchlit, Hearts. Every game the engine lists in its room
-  registry is playable here automatically (see "Adding a game" below).
+- Games so far: Torchlit, Hearts (own boards), Six of VIII, Dealer's
+  Dilemma, Yokai Septet (2 players) and Otter (solo), on the plain board.
+  Every game the engine lists in its room registry is playable here
+  automatically (see "Adding a game" below). The home page asks for a player
+  count first and offers the games that support it.
 
 ## Roadmap
 

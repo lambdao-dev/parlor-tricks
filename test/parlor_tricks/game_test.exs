@@ -5,8 +5,12 @@ defmodule ParlorTricks.GameTest do
 
   test "lists every game in the engine's room registry" do
     assert [
+             %Game{id: "dealers_dilemma", name: "Dealer's Dilemma", player_counts: [3]},
              %Game{id: "hearts", name: "Hearts", player_counts: [3, 4]},
-             %Game{id: "torchlit", name: "Torchlit", player_counts: [4]}
+             %Game{id: "otter", name: "Otter", player_counts: [1]},
+             %Game{id: "so8", name: "Six of VIII", player_counts: [4]},
+             %Game{id: "torchlit", name: "Torchlit", player_counts: [4]},
+             %Game{id: "yokai2p", name: "Yokai Septet (2 players)", player_counts: [2]}
            ] = Game.all()
 
     assert {:ok, %Game{id: "hearts"}} = Game.fetch("hearts")

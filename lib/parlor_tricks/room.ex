@@ -35,8 +35,9 @@ defmodule ParlorTricks.Room do
 
   ## Client API
 
-  def start_link({code, game_id}) do
-    GenServer.start_link(__MODULE__, {code, game_id}, name: via(code))
+  @doc "`num_players` must be one of the game's player counts; nil picks the largest."
+  def start_link({code, game_id, num_players}) do
+    GenServer.start_link(__MODULE__, {code, game_id, num_players}, name: via(code))
   end
 
   def via(code), do: {:via, Registry, {@registry, code}}
@@ -68,9 +69,9 @@ defmodule ParlorTricks.Room do
   ## Server
 
   @impl true
-  def init({code, game_id}) do
+  def init({code, game_id, num_players}) do
     {:ok, game} = Game.fetch(game_id)
-    seats = List.duplicate(nil, Enum.max(game.player_counts))
+    seats = List.duplicate(nil, num_players || Enum.max(game.player_counts))
     schedule_idle_check()
     {:ok, %__MODULE__{code: code, game_id: game_id, game: game, seats: seats}}
   end
@@ -246,7 +247,7 @@ defmodule ParlorTricks.Room do
 
     room =
       case Game.status(room.game, room.game_state) do
-        {:ok, %{winner: winner}} when not is_nil(winner) ->
+        {:ok, %{game_over: true}} ->
           %{room | status: :finished}
 
         {:ok, %{current_is_human: false, trick_count: trick_count}} ->

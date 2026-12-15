@@ -10,19 +10,42 @@ defmodule ParlorTricks.Rooms do
   @doc """
   Starts a room and returns its code. Fails with `:too_many_rooms` when the
   room supervisor is at its `max_children` limit (see `:max_rooms` config).
-  """
-  def create(game_id, supervisor \\ ParlorTricks.RoomSupervisor) do
-    with {:ok, _game} <- Game.fetch(game_id) do
-      code = generate_code()
 
-      case DynamicSupervisor.start_child(supervisor, {Room, {code, game_id}}) do
-        {:ok, _pid} -> {:ok, code}
-        {:error, {:already_started, _pid}} -> create(game_id, supervisor)
-        {:error, :max_children} -> {:error, :too_many_rooms}
-        error -> error
-      end
-    else
-      :error -> {:error, :unknown_game}
+  Options:
+
+    * `:players` - how many seats the room starts with (one of the game's
+      player counts; defaults to the largest). The host can still change it
+      in the lobby.
+    * `:supervisor` - the room supervisor (for tests)
+  """
+  def create(game_id, opts \\ []) do
+    supervisor = Keyword.get(opts, :supervisor, ParlorTricks.RoomSupervisor)
+    players = Keyword.get(opts, :players)
+
+    with {:ok, game} <- fetch_game(game_id),
+         :ok <- check_players(game, players) do
+      start(supervisor, game_id, players)
+    end
+  end
+
+  defp fetch_game(game_id) do
+    with :error <- Game.fetch(game_id), do: {:error, :unknown_game}
+  end
+
+  defp check_players(_game, nil), do: :ok
+
+  defp check_players(game, players) do
+    if players in game.player_counts, do: :ok, else: {:error, :unsupported_player_count}
+  end
+
+  defp start(supervisor, game_id, players) do
+    code = generate_code()
+
+    case DynamicSupervisor.start_child(supervisor, {Room, {code, game_id, players}}) do
+      {:ok, _pid} -> {:ok, code}
+      {:error, {:already_started, _pid}} -> start(supervisor, game_id, players)
+      {:error, :max_children} -> {:error, :too_many_rooms}
+      error -> error
     end
   end
 

@@ -22,7 +22,8 @@ defmodule ParlorTricks.Game do
   @type seat :: non_neg_integer()
   @type status :: %{
           current_seat: seat,
-          winner: seat | nil,
+          # The game has ended (a solo game can end with no winner)
+          game_over: boolean,
           current_is_human: boolean,
           # Tricks completed so far, so the room can pause after each one
           trick_count: non_neg_integer
@@ -50,11 +51,12 @@ defmodule ParlorTricks.Game do
 
   @spec status(t, state) :: {:ok, status} | {:error, String.t()}
   def status(%__MODULE__{id: id}, state) do
-    with {:ok, {current_seat, winner, current_is_human, trick_count}} <- Native.status(id, state) do
+    with {:ok, {current_seat, game_over, current_is_human, trick_count}} <-
+           Native.status(id, state) do
       {:ok,
        %{
          current_seat: current_seat,
-         winner: winner,
+         game_over: game_over,
          current_is_human: current_is_human,
          trick_count: trick_count
        }}

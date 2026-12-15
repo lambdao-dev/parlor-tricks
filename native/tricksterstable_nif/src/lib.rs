@@ -29,13 +29,13 @@ fn new_game(game_id: &str, num_players: usize, human_seats: Vec<usize>) -> Resul
     engine(game_id)?.new_game(num_players, human_seats)
 }
 
-// {current_player, winner, current_player_is_human, trick_count}
+// {current_player, game_over, current_player_is_human, trick_count}
 #[rustler::nif]
-fn status(game_id: &str, state: &str) -> Result<(usize, Option<usize>, bool, usize), String> {
+fn status(game_id: &str, state: &str) -> Result<(usize, bool, bool, usize), String> {
     let s = engine(game_id)?.status(state)?;
     Ok((
         s.current_player,
-        s.winner,
+        s.game_over,
         s.current_is_human,
         s.trick_count,
     ))

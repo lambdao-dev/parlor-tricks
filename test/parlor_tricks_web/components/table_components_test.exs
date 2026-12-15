@@ -21,11 +21,9 @@ defmodule ParlorTricksWeb.TableComponentsTest do
       html = render_component(&TableComponents.board/1, snapshot: snapshot)
       table = view["table"]
 
-      assert html =~ game.name
+      assert html =~ escape(game.name)
       assert html =~ "P#{seat + 1} (you)"
-
-      assert html =~
-               table["prompt"] |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
+      assert html =~ escape(table["prompt"])
 
       assert table["legalMoves"] != []
 
@@ -33,7 +31,9 @@ defmodule ParlorTricksWeb.TableComponentsTest do
         assert html =~ ~s(phx-value-move="#{move["action"]}")
       end
 
-      for card <- table["hand"], do: assert(html =~ card["label"])
+      for card <- table["hand"], do: assert(html =~ escape(card["label"]))
     end
   end
+
+  defp escape(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 end

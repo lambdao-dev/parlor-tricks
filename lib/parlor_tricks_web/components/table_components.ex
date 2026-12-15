@@ -36,7 +36,7 @@ defmodule ParlorTricksWeb.TableComponents do
 
       <.turn_banner
         your_turn={@your_turn}
-        game_over={!!@table["winner"]}
+        game_over={@table["gameOver"]}
         label={"Your turn in #{@snapshot.game_name} (room #{@snapshot.code})"}
       >
         {banner_text(@snapshot, @table, @your_turn)}
@@ -48,6 +48,7 @@ defmodule ParlorTricksWeb.TableComponents do
             <tr>
               <th class="px-3 py-2 font-medium">Player</th>
               <th class="px-3 py-2 font-medium">Trick</th>
+              <th :if={@table["lastTrick"]} class="px-3 py-2 font-medium">Last trick</th>
               <th class="px-3 py-2 text-right font-medium">Score</th>
             </tr>
           </thead>
@@ -59,6 +60,12 @@ defmodule ParlorTricksWeb.TableComponents do
               <td class="px-3 py-2 font-medium">{seat_name(@snapshot, seat)}</td>
               <td class="px-3 py-2">
                 <.card :if={card = Enum.at(@table["trick"], seat)} card={card} />
+              </td>
+              <td :if={last = @table["lastTrick"]} class="px-3 py-2">
+                <.card :if={card = Enum.at(last["cards"], seat)} card={card} />
+                <span :if={last["winner"] == seat} class="ml-1 text-xs text-theme-muted">
+                  took it
+                </span>
               </td>
               <td class="px-3 py-2 text-right tabular-nums">{score}</td>
             </tr>
@@ -115,8 +122,11 @@ defmodule ParlorTricksWeb.TableComponents do
     """
   end
 
-  defp banner_text(snapshot, %{"winner" => winner}, _your_turn) when not is_nil(winner),
-    do: "Game over: #{seat_name(snapshot, winner)} won"
+  defp banner_text(_snapshot, %{"gameOver" => true, "winners" => []} = table, _your_turn),
+    do: "Game over. #{table["prompt"]}"
+
+  defp banner_text(snapshot, %{"gameOver" => true, "winners" => winners}, _your_turn),
+    do: "Game over: #{Enum.map_join(winners, " and ", &seat_name(snapshot, &1))} won"
 
   defp banner_text(_snapshot, table, true), do: table["prompt"]
 

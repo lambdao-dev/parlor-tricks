@@ -7,9 +7,59 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert {:error, {:live_redirect, %{to: "/room/" <> code}}} =
-             view |> element("button", "New Torchlit room") |> render_click()
+             view |> form("#new-room", %{players: "4", game: "torchlit"}) |> render_submit()
 
     assert ParlorTricks.Rooms.exists?(code)
+  end
+
+  test "the home page offers only the games for the chosen player count", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/")
+    # Every player count any game supports, starting at the largest
+    for count <- 1..4, do: assert(html =~ ~s(name="players" value="#{count}"))
+    assert option_values(html) == ["hearts", "so8", "torchlit"]
+
+    html = view |> form("#new-room", %{players: "3"}) |> render_change()
+    assert option_values(html) == ["dealers_dilemma", "hearts"]
+    # Hearts (the 4-player default) is kept when it supports the new count
+    assert selected_game(html) == ["hearts"]
+
+    html = view |> form("#new-room", %{players: "1"}) |> render_change()
+    assert option_values(html) == ["otter"]
+    # Hearts isn't for 1 player, so the first game that is gets picked
+    assert selected_game(html) == ["otter"]
+
+    # The room starts with the chosen number of seats
+    view |> form("#new-room", %{players: "3"}) |> render_change()
+
+    assert {:error, {:live_redirect, %{to: "/room/" <> code}}} =
+             view |> form("#new-room", %{players: "3", game: "hearts"}) |> render_submit()
+
+    {:ok, snapshot} = ParlorTricks.Room.snapshot(code, "nobody")
+    assert length(snapshot.seats) == 3
+  end
+
+  test "a game without its own board is played on the plain board", %{conn: conn} do
+    {:ok, code} = ParlorTricks.Rooms.create("yokai2p")
+    {:ok, host, _html} = live(conn, ~p"/room/#{code}")
+    host |> element("button", "Start game") |> render_click()
+    html = render(host)
+    assert html =~ "Yokai Septet"
+    assert html =~ "Your hand"
+    assert html =~ "Trump:"
+  end
+
+  defp selected_game(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("#new-room select option[selected]")
+    |> Floki.attribute("value")
+  end
+
+  defp option_values(html) do
+    html
+    |> Floki.parse_document!()
+    |> Floki.find("#new-room select option")
+    |> Floki.attribute("value")
   end
 
   test "joining an unknown room redirects home", %{conn: conn} do
