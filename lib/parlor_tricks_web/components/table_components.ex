@@ -73,6 +73,42 @@ defmodule ParlorTricksWeb.TableComponents do
         </table>
       </section>
 
+      <section :if={rows = @snapshot.view["research"]} class="space-y-2 overflow-x-auto">
+        <h2 class="text-sm font-semibold">Research board · Round {@snapshot.view["round"]}</h2>
+        <p :if={@snapshot.view["message"] != ""}>{@snapshot.view["message"]}</p>
+        <table class="border-collapse text-center text-sm">
+          <tbody>
+            <tr :for={row <- rows}>
+              <th class="pr-2 text-left">{row["color"]}</th>
+              <td :if={row["offset"] > 0} colspan={row["offset"]}></td>
+              <td
+                :for={{owner, rank} <- Enum.with_index(row["cells"], 1)}
+                class="border border-theme-border p-1"
+              >
+                <strong>{rank}</strong>
+                <div class="text-xs">
+                  {cond do
+                    is_nil(owner) -> "Open"
+                    owner == length(@snapshot.seats) -> "Blocked"
+                    true -> seat_name(@snapshot, owner)
+                  end}
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p :for={{player, seat} <- Enum.with_index(@snapshot.view["players"])} class="text-sm">
+          <strong>{seat_name(@snapshot, seat)}</strong>
+          · {player["won"]} won
+          · {if length(@snapshot.seats) == 2,
+            do: "Target ≤ 4",
+            else: "Prediction #{player["prediction"] || "–"}"} · Available colors: {Enum.join(
+            player["colors"],
+            ", "
+          )}
+        </p>
+      </section>
+
       <section
         :if={@snapshot.view["fiefs"] && @snapshot.game_name == "For Northwood!"}
         class="space-y-3"

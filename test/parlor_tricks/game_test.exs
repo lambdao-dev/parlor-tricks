@@ -6,6 +6,7 @@ defmodule ParlorTricks.GameTest do
   test "lists every game in the engine's room registry" do
     assert [
              %Game{id: "threetrickypigs", name: "3 Tricky Pigs", player_counts: [4]},
+             %Game{id: "cat_in_the_box", name: "Cat in the Box", player_counts: [2, 3, 4, 5]},
              %Game{id: "cincosverdes", name: "Cincos Verdes", player_counts: [4]},
              %Game{id: "dealers_dilemma", name: "Dealer's Dilemma", player_counts: [3]},
              %Game{id: "northwood", name: "For Northwood!", player_counts: [1]},

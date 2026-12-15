@@ -6,6 +6,8 @@ defmodule ParlorTricksWeb.RoomLiveTest do
   test "creating a room from the home page", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
 
+    view |> form("#new-room", %{players: "4"}) |> render_change()
+
     assert {:error, {:live_redirect, %{to: "/room/" <> code}}} =
              view |> form("#new-room", %{players: "4", game: "torchlit"}) |> render_submit()
 
@@ -15,22 +17,25 @@ defmodule ParlorTricksWeb.RoomLiveTest do
   test "the home page offers only the games for the chosen player count", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/")
     # Every player count any game supports, starting at the largest
-    for count <- 1..4, do: assert(html =~ ~s(name="players" value="#{count}"))
+    for count <- 1..5, do: assert(html =~ ~s(name="players" value="#{count}"))
+
+    assert option_values(html) == ["cat_in_the_box"]
+    html = view |> form("#new-room", %{players: "4"}) |> render_change()
 
     assert option_values(html) ==
-             ~w(threetrickypigs cincosverdes hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
+             ~w(threetrickypigs cat_in_the_box cincosverdes hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
 
-    # The first game for the count is picked
-    assert selected_game(html) == ["threetrickypigs"]
+    # The selected game supports four players too
+    assert selected_game(html) == ["cat_in_the_box"]
 
     view |> form("#new-room", %{players: "4", game: "hearts"}) |> render_change()
     html = view |> form("#new-room", %{players: "3", game: "hearts"}) |> render_change()
-    assert option_values(html) == ~w(dealers_dilemma hearts szs smm)
+    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma hearts szs smm)
     # Hearts is kept when it supports the new count
     assert selected_game(html) == ["hearts"]
 
     html = view |> form("#new-room", %{players: "2"}) |> render_change()
-    assert option_values(html) == ~w(hotdog yokai2p)
+    assert option_values(html) == ~w(cat_in_the_box hotdog yokai2p)
 
     html = view |> form("#new-room", %{players: "1"}) |> render_change()
     assert option_values(html) == ~w(northwood otter)

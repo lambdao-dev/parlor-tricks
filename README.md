@@ -15,6 +15,7 @@ opponents filling any empty seats.
   Otter (solo); Hotdog and Yokai Septet (2 players); Dealer's Dilemma, Short
   Zoot Suit and Slot Machine Millionaire (3); 3 Tricky Pigs, Cincos Verdes,
   Kaibosh, Kansas City, Pala, Six of VIII, Stick 'Em and Trick or Bid (4).
+  Cat in the Box supports 2–5 players.
   Every game the engine lists in its room registry is playable here
   automatically (see "Adding a game" below). The home page asks for a player
   count first and offers the games that support it.
