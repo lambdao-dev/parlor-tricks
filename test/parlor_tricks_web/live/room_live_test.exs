@@ -113,14 +113,16 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     assert html =~ "take at most 1 trick"
     assert html =~ "Draft: keep one card"
 
-    [move | _] =
-      html
-      |> Floki.parse_document!()
-      |> Floki.find("button[phx-click=play]")
-      |> Floki.attribute("phx-value-move")
+    assert html =~ "Draft pack"
+    assert has_element?(host, "#draft-hand", "No cards kept yet")
+
+    [pick | _] = html |> Floki.parse_document!() |> Floki.find("button[phx-click=play]")
+    [move] = Floki.attribute(pick, "phx-value-move")
+    label = pick |> Floki.text() |> String.trim()
 
     render_click(host, "play", %{"move" => move})
-    assert render(host) =~ "Kept so far:"
+    assert has_element?(host, "#draft-hand span[title]", label)
+    refute has_element?(host, "#draft-hand button")
   end
 
   defp option_values(html) do

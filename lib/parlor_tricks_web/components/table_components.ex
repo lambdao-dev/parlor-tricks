@@ -22,6 +22,8 @@ defmodule ParlorTricksWeb.TableComponents do
     assigns =
       assign(assigns,
         table: table,
+        drafting:
+          assigns.snapshot.game_name == "Generals" and assigns.snapshot.view["phase"] == "Draft",
         your_turn: moves != [],
         playable: MapSet.new(moves, & &1["action"]),
         other_moves: Enum.reject(moves, &MapSet.member?(hand_ids, &1["action"]))
@@ -59,10 +61,10 @@ defmodule ParlorTricksWeb.TableComponents do
             >
               <td class="px-3 py-2 font-medium">{seat_name(@snapshot, seat)}</td>
               <td class="px-3 py-2">
-                <.card :if={card = Enum.at(@table["trick"], seat)} card={card} />
+                <.card :if={card = Enum.at(@table["trick"], seat)} label={card["label"]} />
               </td>
               <td :if={last = @table["lastTrick"]} class="px-3 py-2">
-                <.card :if={card = Enum.at(last["cards"], seat)} card={card} />
+                <.card :if={card = Enum.at(last["cards"], seat)} label={card["label"]} />
                 <span :if={last["winner"] == seat} class="ml-1 text-xs text-theme-muted">
                   took it
                 </span>
@@ -147,9 +149,6 @@ defmodule ParlorTricksWeb.TableComponents do
             <p :for={slot <- @snapshot.view["powerUps"]}>
               <strong>{slot["card"]}</strong> · {slot["power"]} · {slot["status"]}
             </p>
-            <p :if={@snapshot.view["drafted"] != []} class="mt-2">
-              <strong>Kept so far:</strong> {Enum.join(@snapshot.view["drafted"], ", ")}
-            </p>
           </div>
           <div class="rounded-md border border-theme-border p-2">
             <h2 class="font-semibold">Families</h2>
@@ -174,8 +173,20 @@ defmodule ParlorTricksWeb.TableComponents do
         </ul>
       </section>
 
-      <section class="space-y-3">
+      <section :if={@drafting} id="draft-hand" class="space-y-3">
         <h2 class="text-sm font-semibold text-theme-text">Your hand</h2>
+        <div class="flex flex-wrap gap-2">
+          <.card :for={label <- @snapshot.view["drafted"]} label={label} />
+          <span :if={@snapshot.view["drafted"] == []} class="text-sm italic text-theme-muted">
+            No cards kept yet
+          </span>
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-sm font-semibold text-theme-text">
+          {if @drafting, do: "Draft pack", else: "Your hand"}
+        </h2>
         <div class="flex flex-wrap gap-2">
           <%= for card <- @table["hand"] do %>
             <button
@@ -185,10 +196,10 @@ defmodule ParlorTricksWeb.TableComponents do
               phx-value-move={card["id"]}
               class="rounded-md ring-2 ring-theme-accent hover:-translate-y-0.5"
             >
-              <.card card={card} />
+              <.card label={card["label"]} />
             </button>
             <span :if={!MapSet.member?(@playable, card["id"])} class={@your_turn && "opacity-50"}>
-              <.card card={card} />
+              <.card label={card["label"]} />
             </span>
           <% end %>
           <span :if={@table["hand"] == []} class="text-sm italic text-theme-muted">
@@ -210,15 +221,15 @@ defmodule ParlorTricksWeb.TableComponents do
     """
   end
 
-  attr :card, :map, required: true
+  attr :label, :string, required: true
 
   defp card(assigns) do
     ~H"""
     <span
-      title={@card["label"]}
+      title={@label}
       class="inline-block rounded-md border border-theme-border bg-theme-panel px-2 py-1 font-semibold text-theme-text"
     >
-      {@card["label"]}
+      {@label}
     </span>
     """
   end
