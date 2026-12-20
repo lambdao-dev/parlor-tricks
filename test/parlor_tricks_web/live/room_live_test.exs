@@ -25,7 +25,7 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     html = view |> form("#new-room", %{players: "4"}) |> render_change()
 
     assert option_values(html) ==
-             ~w(threetrickypigs cat_in_the_box cincosverdes hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
+             ~w(threetrickypigs cat_in_the_box cincosverdes generals hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
 
     view |> form("#new-room", %{players: "4", game: "Hearts"}) |> render_change()
     html = view |> form("#new-room", %{players: "3", game: "Hearts"}) |> render_change()
@@ -100,6 +100,27 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     assert html =~ "Yokai Septet"
     assert html =~ "Your hand"
     assert html =~ "Trump:"
+  end
+
+  test "Generals shows your general, power-ups and the draft on the plain board", %{conn: conn} do
+    {:ok, code} = ParlorTricks.Rooms.create("generals")
+    {:ok, host, _html} = live(conn, ~p"/room/#{code}")
+    host |> element("button", "Start game") |> render_click()
+    html = render(host)
+    assert html =~ "Your general"
+    assert html =~ "Not chosen yet"
+    assert html =~ "Families"
+    assert html =~ "take at most 1 trick"
+    assert html =~ "Draft: keep one card"
+
+    [move | _] =
+      html
+      |> Floki.parse_document!()
+      |> Floki.find("button[phx-click=play]")
+      |> Floki.attribute("phx-value-move")
+
+    render_click(host, "play", %{"move" => move})
+    assert render(host) =~ "Kept so far:"
   end
 
   defp option_values(html) do

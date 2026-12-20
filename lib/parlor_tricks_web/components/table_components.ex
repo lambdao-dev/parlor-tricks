@@ -133,6 +133,47 @@ defmodule ParlorTricksWeb.TableComponents do
         </ul>
       </section>
 
+      <section
+        :if={@snapshot.view["families"] && @snapshot.game_name == "Generals"}
+        class="space-y-3 text-sm text-theme-text"
+      >
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="rounded-md border border-theme-border p-2">
+            <h2 class="font-semibold">Your general</h2>
+            <p>{@snapshot.view["general"] || "Not chosen yet"}</p>
+            <h2 :if={@snapshot.view["powerUps"] != []} class="mt-2 font-semibold">
+              Your power-ups
+            </h2>
+            <p :for={slot <- @snapshot.view["powerUps"]}>
+              <strong>{slot["card"]}</strong> · {slot["power"]} · {slot["status"]}
+            </p>
+            <p :if={@snapshot.view["drafted"] != []} class="mt-2">
+              <strong>Kept so far:</strong> {Enum.join(@snapshot.view["drafted"], ", ")}
+            </p>
+          </div>
+          <div class="rounded-md border border-theme-border p-2">
+            <h2 class="font-semibold">Families</h2>
+            <p :for={family <- @snapshot.view["families"]}>
+              <strong>{family["name"]}</strong>
+              · objective: {family["objective"]} · power: {family["power"]}
+            </p>
+          </div>
+        </div>
+        <ul class="space-y-1">
+          <li :for={{player, seat} <- Enum.with_index(@snapshot.view["players"])}>
+            <strong>{seat_name(@snapshot, seat)}</strong>
+            · {player["tricks"]} tricks <span :if={player["pile"] != ""}>({player["pile"]})</span>
+            · power-ups: {Enum.join(player["slots"], ", ")}
+            <span :if={player["swap"]}>· {player["swap"]}</span>
+            <span :if={player["general"]}>· general {player["general"]}</span>
+            <span :if={player["result"]}>· {player["result"]}</span>
+          </li>
+        </ul>
+        <ul class="list-disc pl-5 text-theme-muted">
+          <li :for={note <- @snapshot.view["notes"]}>{note}</li>
+        </ul>
+      </section>
+
       <section class="space-y-3">
         <h2 class="text-sm font-semibold text-theme-text">Your hand</h2>
         <div class="flex flex-wrap gap-2">
