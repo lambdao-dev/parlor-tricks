@@ -73,6 +73,61 @@ function notify(body) {
 }
 
 const Hooks = {
+  GamePicker: {
+    mounted() {
+      const input = this.el.querySelector("input")
+      const list = this.el.querySelector("ul")
+      let active
+      const highlight = option => {
+        active?.removeAttribute("aria-selected")
+        active = option
+        if (option) {
+          option.setAttribute("aria-selected", "true")
+          input.setAttribute("aria-activedescendant", option.id)
+          option.scrollIntoView({block: "nearest"})
+        } else {
+          input.removeAttribute("aria-activedescendant")
+        }
+      }
+      this.toggle = open => {
+        this.open = open
+        list.hidden = !open || !list.children.length
+        input.setAttribute("aria-expanded", String(!list.hidden))
+        highlight(null)
+      }
+      const choose = option => {
+        input.value = option.textContent.trim()
+        this.toggle(false)
+        input.dispatchEvent(new Event("input", {bubbles: true}))
+        input.blur()
+      }
+      input.addEventListener("focus", () => this.toggle(true))
+      input.addEventListener("click", () => this.toggle(true))
+      input.addEventListener("input", () => this.toggle(true))
+      input.addEventListener("blur", () => this.toggle(false))
+      list.addEventListener("mousedown", event => event.preventDefault())
+      list.addEventListener("click", event => {
+        if (event.target.matches("li")) choose(event.target)
+      })
+      input.addEventListener("keydown", event => {
+        if (event.isComposing) return
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault()
+          if (!this.open) this.toggle(true)
+          const down = event.key === "ArrowDown"
+          highlight(down ? active?.nextElementSibling || list.firstElementChild
+                         : active?.previousElementSibling || list.lastElementChild)
+        } else if (event.key === "Enter" && this.open) {
+          event.preventDefault()
+          if (active || list.children.length === 1) choose(active || list.firstElementChild)
+        } else if (event.key === "Escape" && this.open) {
+          event.preventDefault()
+          this.toggle(false)
+        }
+      })
+    },
+    updated() { this.toggle(this.open) },
+  },
   // The bell button: on/off is remembered in this browser
   TurnBell: {
     mounted() {

@@ -11,22 +11,33 @@ defmodule ParlorTricksWeb.HomeLive do
     socket =
       socket
       |> assign(games: games, counts: counts, join_form: to_form(%{"code" => ""}))
-      |> select(Enum.max(counts), nil)
+      |> select(nil, "")
 
     {:ok, socket}
   end
 
-  # Picks a player count, and keeps the chosen game if it supports that count
-  defp select(socket, players, game_id) do
-    choices = Enum.filter(socket.assigns.games, &(players in &1.player_counts))
+  defp select(socket, filter, search) do
+    query = search |> String.trim() |> String.downcase()
 
-    game_id =
-      if Enum.any?(choices, &(&1.id == game_id)), do: game_id, else: hd(choices).id
+    games = Enum.filter(socket.assigns.games, &(is_nil(filter) or filter in &1.player_counts))
+    game = Enum.find(games, &(String.downcase(&1.name) == query))
+
+    choices =
+      if game,
+        do: games,
+        else: Enum.filter(games, &String.contains?(String.downcase(&1.name), query))
+
+    available = if game, do: game.player_counts, else: socket.assigns.counts
+    players = filter || if(game, do: Enum.min_by(available, &abs(&1 - 4)))
+    fields = %{"players" => to_string(players), "game" => search}
 
     assign(socket,
+      filter: filter,
       players: players,
+      available: available,
       choices: choices,
-      new_form: to_form(%{"players" => to_string(players), "game" => game_id})
+      game: game,
+      new_form: to_form(fields)
     )
   end
 
@@ -45,33 +56,66 @@ defmodule ParlorTricksWeb.HomeLive do
             <legend class="text-sm font-semibold text-theme-text">Players</legend>
             <div class="flex flex-wrap gap-2">
               <label
-                :for={count <- @counts}
+                :for={count <- [nil | @counts]}
                 class={[
-                  "cursor-pointer rounded-lg border px-4 py-2 text-sm font-semibold",
+                  "rounded-lg border px-4 py-2 text-sm font-semibold",
+                  if(count && count not in @available,
+                    do: "cursor-not-allowed opacity-40",
+                    else: "cursor-pointer"
+                  ),
                   if(count == @players,
                     do: "border-theme-text bg-theme-text text-theme-bg",
-                    else: "border-theme-border text-theme-text hover:bg-theme-panel"
+                    else: "border-theme-border text-theme-text has-[:enabled]:hover:bg-theme-panel"
                   )
                 ]}
               >
                 <input
                   type="radio"
                   name="players"
-                  value={count}
+                  value={to_string(count)}
+                  disabled={count && count not in @available}
                   checked={count == @players}
                   class="sr-only"
                 />
-                {count}
+                {count || "Any"}
               </label>
             </div>
           </fieldset>
-          <.input
-            field={@new_form[:game]}
-            type="select"
-            label="Game"
-            options={Enum.map(@choices, &{&1.name, &1.id})}
-          />
-          <.button class="w-full">Create room</.button>
+          <div id="game-picker" phx-hook="GamePicker" class="relative">
+            <.input
+              field={@new_form[:game]}
+              type="search"
+              label="Game"
+              placeholder="Search or choose a game"
+              role="combobox"
+              aria-controls="games"
+              aria-expanded="false"
+              aria-autocomplete="list"
+              autocomplete="off"
+              required
+            />
+            <ul
+              id="games"
+              role="listbox"
+              aria-label="Games"
+              hidden
+              class="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-theme-border bg-theme-bg text-sm text-theme-text shadow-lg empty:hidden"
+            >
+              <li
+                :for={game <- @choices}
+                id={"game-#{game.id}"}
+                role="option"
+                data-id={game.id}
+                class="cursor-pointer px-3 py-2 hover:bg-theme-panel aria-selected:bg-theme-panel"
+              >
+                {game.name}
+              </li>
+            </ul>
+            <p :if={@choices == []} class="mt-1 text-sm text-theme-muted" role="status">
+              No matching games
+            </p>
+          </div>
+          <.button class="w-full" disabled={is_nil(@game)}>Create room</.button>
         </.form>
       </section>
 
@@ -89,20 +133,25 @@ defmodule ParlorTricksWeb.HomeLive do
   end
 
   @impl true
-  def handle_event("choose", %{"players" => players, "game" => game_id}, socket) do
-    case Integer.parse(players) do
-      {players, ""} ->
-        if players in socket.assigns.counts,
-          do: {:noreply, select(socket, players, game_id)},
-          else: {:noreply, socket}
+  def handle_event("choose", %{"players" => players, "game" => search} = params, socket) do
+    count = Enum.find(socket.assigns.counts, &(to_string(&1) == players))
 
-      _ ->
-        {:noreply, socket}
+    cond do
+      params["_target"] == ["game"] or count == socket.assigns.players ->
+        {:noreply, select(socket, socket.assigns.filter, search)}
+
+      is_nil(count) ->
+        {:noreply, select(socket, nil, "")}
+
+      true ->
+        {:noreply, select(socket, count, search)}
     end
   end
 
-  def handle_event("create", %{"players" => players, "game" => game_id}, socket) do
-    with {players, ""} <- Integer.parse(players),
+  def handle_event("create", %{"players" => players, "game" => name}, socket) do
+    with %Game{id: game_id, name: selected} <- socket.assigns.game,
+         true <- String.downcase(String.trim(name)) == String.downcase(selected),
+         {players, ""} <- Integer.parse(players),
          {:ok, code} <- Rooms.create(game_id, players: players) do
       {:noreply, push_navigate(socket, to: ~p"/room/#{code}")}
     else
