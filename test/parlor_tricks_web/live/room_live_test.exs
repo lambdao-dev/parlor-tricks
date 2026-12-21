@@ -25,11 +25,14 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     html = view |> form("#new-room", %{players: "4"}) |> render_change()
 
     assert option_values(html) ==
-             ~w(threetrickypigs cat_in_the_box cincosverdes generals hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
+             ~w(threetrickypigs cat_in_the_box cincosverdes generals2 generals hearts kaibosh kansascity pala so8 stickem torchlit trickorbid)
 
     view |> form("#new-room", %{players: "4", game: "Hearts"}) |> render_change()
     html = view |> form("#new-room", %{players: "3", game: "Hearts"}) |> render_change()
-    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma generals hearts szs smm)
+
+    assert option_values(html) ==
+             ~w(cat_in_the_box dealers_dilemma generals2 generals hearts szs smm)
+
     # Hearts is kept when it supports the new count
     assert has_element?(view, "input[role=combobox][value=Hearts]")
 
@@ -87,7 +90,10 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     refute has_element?(view, "#new-room button[disabled]")
 
     html = view |> form("#new-room", %{game: ""}) |> render_change()
-    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma generals hearts szs smm)
+
+    assert option_values(html) ==
+             ~w(cat_in_the_box dealers_dilemma generals2 generals hearts szs smm)
+
     assert has_element?(view, "input[value='3'][checked]")
     assert has_element?(view, "#new-room button[disabled]")
   end
@@ -119,6 +125,32 @@ defmodule ParlorTricksWeb.RoomLiveTest do
 
     render_click(host, "play", %{"move" => move})
     assert render(host) =~ "Choose a card to pass to the player on your left (2 of 3)"
+  end
+
+  test "General D drafts, then sets aside power-ups in any order on the plain board", %{
+    conn: conn
+  } do
+    {:ok, code} = ParlorTricks.Rooms.create("generals2")
+    {:ok, host, _html} = live(conn, ~p"/room/#{code}")
+    host |> element("button", "Start game") |> render_click()
+    html = render(host)
+    assert html =~ "General D"
+    assert html =~ "Not chosen yet"
+    assert html =~ "allies Birch and Ember"
+    assert html =~ "Draft pack"
+    assert html =~ "Draft: keep one card from this pack"
+
+    [card | _] = html |> Floki.parse_document!() |> Floki.find("button[phx-click=play]")
+    [move] = Floki.attribute(card, "phx-value-move")
+
+    label = card |> Floki.text() |> String.trim()
+
+    render_click(host, "play", %{"move" => move})
+
+    kept =
+      render(host) |> Floki.parse_document!() |> Floki.find("#draft-hand") |> Floki.text()
+
+    assert kept =~ label
   end
 
   defp option_values(html) do

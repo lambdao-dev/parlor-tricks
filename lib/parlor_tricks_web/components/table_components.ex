@@ -23,7 +23,8 @@ defmodule ParlorTricksWeb.TableComponents do
       assign(assigns,
         table: table,
         drafting:
-          assigns.snapshot.game_name == "Generals" and assigns.snapshot.view["phase"] == "Draft",
+          assigns.snapshot.game_name in ["Generals", "General D"] and
+            assigns.snapshot.view["phase"] == "Draft",
         your_turn: moves != [],
         playable: MapSet.new(moves, & &1["action"]),
         other_moves: Enum.reject(moves, &MapSet.member?(hand_ids, &1["action"]))
@@ -136,7 +137,7 @@ defmodule ParlorTricksWeb.TableComponents do
       </section>
 
       <section
-        :if={@snapshot.view["families"] && @snapshot.game_name == "Generals"}
+        :if={@snapshot.view["families"] && @snapshot.game_name in ["Generals", "General D"]}
         class="space-y-3 text-sm text-theme-text"
       >
         <div class="grid gap-3 sm:grid-cols-2">
@@ -154,7 +155,8 @@ defmodule ParlorTricksWeb.TableComponents do
             <h2 class="font-semibold">Families</h2>
             <p :for={family <- @snapshot.view["families"]}>
               <strong>{family["name"]}</strong>
-              · objective: {family["objective"]} · power: {family["power"]}
+              <span :if={family["objective"]}>· objective: {family["objective"]}</span>
+              <span :if={family["circle"]}>· {family["circle"]}</span> · power: {family["power"]}
             </p>
           </div>
         </div>
