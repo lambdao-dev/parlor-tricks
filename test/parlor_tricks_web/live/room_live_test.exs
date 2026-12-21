@@ -29,7 +29,7 @@ defmodule ParlorTricksWeb.RoomLiveTest do
 
     view |> form("#new-room", %{players: "4", game: "Hearts"}) |> render_change()
     html = view |> form("#new-room", %{players: "3", game: "Hearts"}) |> render_change()
-    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma hearts szs smm)
+    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma generals hearts szs smm)
     # Hearts is kept when it supports the new count
     assert has_element?(view, "input[role=combobox][value=Hearts]")
 
@@ -87,7 +87,7 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     refute has_element?(view, "#new-room button[disabled]")
 
     html = view |> form("#new-room", %{game: ""}) |> render_change()
-    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma hearts szs smm)
+    assert option_values(html) == ~w(cat_in_the_box dealers_dilemma generals hearts szs smm)
     assert has_element?(view, "input[value='3'][checked]")
     assert has_element?(view, "#new-room button[disabled]")
   end
@@ -102,7 +102,7 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     assert html =~ "Trump:"
   end
 
-  test "Generals shows your general, power-ups and the draft on the plain board", %{conn: conn} do
+  test "Generals shows your general, power-ups and the pass on the plain board", %{conn: conn} do
     {:ok, code} = ParlorTricks.Rooms.create("generals")
     {:ok, host, _html} = live(conn, ~p"/room/#{code}")
     host |> element("button", "Start game") |> render_click()
@@ -110,19 +110,15 @@ defmodule ParlorTricksWeb.RoomLiveTest do
     assert html =~ "Your general"
     assert html =~ "Not chosen yet"
     assert html =~ "Families"
-    assert html =~ "take at most 1 trick"
-    assert html =~ "Draft: keep one card"
+    assert html =~ "take at least 3 tricks"
+    assert html =~ "passes 3 cards to the player on their left"
+    assert html =~ "Choose a card to pass to the player on your left (1 of 3)"
 
-    assert html =~ "Draft pack"
-    assert has_element?(host, "#draft-hand", "No cards kept yet")
-
-    [pick | _] = html |> Floki.parse_document!() |> Floki.find("button[phx-click=play]")
-    [move] = Floki.attribute(pick, "phx-value-move")
-    label = pick |> Floki.text() |> String.trim()
+    [card | _] = html |> Floki.parse_document!() |> Floki.find("button[phx-click=play]")
+    [move] = Floki.attribute(card, "phx-value-move")
 
     render_click(host, "play", %{"move" => move})
-    assert has_element?(host, "#draft-hand span[title]", label)
-    refute has_element?(host, "#draft-hand button")
+    assert render(host) =~ "Choose a card to pass to the player on your left (2 of 3)"
   end
 
   defp option_values(html) do
